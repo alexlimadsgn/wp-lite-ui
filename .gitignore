@@ -1,0 +1,19 @@
+# Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+
+# Dependências e builds
+node_modules/
+*.zip
+
+# Ficheiros locais
+.env
+.env.*
+.claude/settings.local.json
+
+# Página de teste local do Live Editor
+_mock-live-editor.html

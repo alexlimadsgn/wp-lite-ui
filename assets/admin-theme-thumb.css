@@ -1,0 +1,124 @@
+/* ── Soul UI — Thumb dos Temas ─────────────────────────────────────────── */
+
+.theme-browser .theme .theme-screenshot {
+    position: relative;
+}
+
+.wn-tt-actions {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+}
+
+.wn-tt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    color: #1d2327;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.wn-tt-btn:hover,
+.wn-tt-btn:focus-visible {
+    background: var(--wn-accent, #3858e9);
+    border-color: transparent;
+    color: var(--wn-text-act, #ffffff);
+}
+
+.wn-tt-btn.is-loading {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.wn-tt-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 100000;
+    padding: 10px 16px;
+    border-radius: 6px;
+    background: #1d2327;
+    color: #ffffff;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.wn-tt-toast.is-in {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.wn-tt-toast.is-error {
+    background: #d63638;
+}
+
+/* Modal de detalhes do tema */
+.theme-overlay .theme-screenshots {
+    position: relative;
+}
+
+/* ── Tela de Temas como área de soltar (.zip) ─────────────────────────── */
+.wn-page-drop {
+    position: fixed;
+    top: var(--wn-adminbar-height, 64px);
+    left: var(--wn-w, 304px);
+    right: 0;
+    bottom: 0;
+    z-index: 99990;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgb(240 240 241 / .82);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .15s ease, visibility 0s linear .15s;
+    pointer-events: none;
+}
+.wn-page-drop.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.wn-page-drop-box {
+    width: 100%;
+    height: 100%;
+    max-height: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 2px dashed var(--wn-accent, #3858e9);
+    border-radius: 16px;
+    background: var(--sh-bg, #fff);
+    text-align: center;
+}
+.wn-page-drop-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 8px;
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 50%;
+    color: var(--sh-fg, #09090b);
+}
+.wn-page-drop-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--sh-fg, #09090b); }
+.wn-page-drop-sub { margin: 0; font-size: 13px; color: var(--sh-muted-fg, #71717a); }
+.wn-page-drop.is-sending .wn-page-drop-icon { animation: wn-pd-pulse 1s ease-in-out infinite; }
+@keyframes wn-pd-pulse { 50% { opacity: .4; } }
+html.wn-collapsed .wn-page-drop { left: var(--wn-w-sm, 56px); }
+@media (max-width: 960px) { .wn-page-drop { left: 0; } }

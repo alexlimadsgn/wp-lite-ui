@@ -1,0 +1,3364 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Soul UI — camada visual inspirada no shadcn/ui
+   Tokens zinc, bordas de 1px, raio 8px, tipografia Inter.
+───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+    --sh-bg: #ffffff;
+    --sh-fg: #09090b;
+    --sh-muted: #f4f4f5;
+    --sh-muted-fg: #71717a;
+    --sh-border: #e4e4e7;
+    --sh-input: #e4e4e7;
+    --sh-ring: #a1a1aa;
+    --sh-primary: #18181b;
+    --sh-primary-fg: #fafafa;
+    --sh-accent: #f4f4f5;
+    --sh-destructive: #dc2626;
+    --sh-radius: 8px;
+    --sh-page: #f0f0f1; /* fundo das páginas (cartões, listas e tabelas continuam brancos) */
+    --sh-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+
+    --wn-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --wn-content-bg: #ffffff;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+body.wn-active,
+body.wn-active #wpwrap,
+body.wn-active #wpcontent,
+body.wn-active #wpbody-content {
+    background: var(--sh-page) !important;
+    color: var(--sh-fg);
+    font-family: var(--wn-font) !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.wn-active .wrap h1,
+body.wn-active .wrap h1.wp-heading-inline {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+/* ── Barra superior ─────────────────────────────────────────────────────── */
+
+body.wn-active #wn-adminbar,
+body.wn-active #wn-adminbar-bg {
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--sh-border) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-badge-page {
+    background: transparent !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-search {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active #wn-adminbar .wn-bar-search-kbd {
+    background: var(--sh-muted) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 4px !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 11px !important;
+}
+
+/* ── Botões ─────────────────────────────────────────────────────────────── */
+
+body.wn-active .button,
+body.wn-active .button-secondary,
+body.wn-active .page-title-action,
+body.wn-active input[type="submit"].button {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    border-radius: var(--sh-radius) !important;
+    border: 1px solid var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    text-shadow: none !important;
+    transition: background 120ms ease, border-color 120ms ease !important;
+}
+
+body.wn-active .button:hover,
+body.wn-active .page-title-action:hover {
+    background: var(--sh-accent) !important;
+    border-color: var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+}
+
+/* Primário segue a cor de destaque do esquema escolhido */
+body.wn-active .button-primary,
+body.wn-active .page-title-action {
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    border-color: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active .button-primary:hover,
+body.wn-active .page-title-action:hover {
+    filter: brightness(0.92);
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    border-color: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active .button:focus,
+body.wn-active .button-primary:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--sh-bg), 0 0 0 4px var(--sh-ring) !important;
+}
+
+/* ── Campos ─────────────────────────────────────────────────────────────── */
+
+body.wn-active input[type="text"],
+body.wn-active input[type="search"],
+body.wn-active input[type="email"],
+body.wn-active input[type="url"],
+body.wn-active input[type="password"],
+body.wn-active input[type="number"],
+body.wn-active textarea,
+body.wn-active select {
+    min-height: 36px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active input[type="text"]:focus,
+body.wn-active input[type="search"]:focus,
+body.wn-active input[type="email"]:focus,
+body.wn-active input[type="url"]:focus,
+body.wn-active input[type="password"]:focus,
+body.wn-active input[type="number"]:focus,
+body.wn-active textarea:focus,
+body.wn-active select:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
+
+body.wn-active input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    border: 1px solid #a1a1aa !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+body.wn-active input[type="checkbox"]:checked {
+    background: var(--sh-primary) !important;
+    border-color: var(--sh-primary) !important;
+}
+
+body.wn-active input[type="checkbox"]:checked::before {
+    filter: brightness(0) invert(1);
+}
+
+/* ── Abas de status (Tudo / Publicados…): barra segmentada ─────────────── */
+
+body.wn-active .subsubsub {
+    display: inline-flex !important;
+    width: auto !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 0 0 14px !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
+}
+
+body.wn-active .subsubsub a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .subsubsub a:hover {
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .subsubsub a.current {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.03) !important;
+}
+
+body.wn-active .subsubsub .count {
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 6px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+    background: rgb(0 0 0 / 0.05) !important;
+    color: var(--sh-fg) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+}
+
+body.wn-active .subsubsub a.current .count {
+    background: var(--sh-muted) !important;
+}
+
+/* ── Tabelas ────────────────────────────────────────────────────────────── */
+
+body.wn-active table.wp-list-table {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: none !important;
+    background: var(--sh-bg) !important;
+    overflow: hidden;
+}
+
+body.wn-active table.wp-list-table thead th,
+body.wn-active table.wp-list-table thead td,
+body.wn-active table.wp-list-table tfoot th,
+body.wn-active table.wp-list-table tfoot td {
+    background: var(--sh-bg) !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    height: 44px !important;
+}
+
+body.wn-active table.wp-list-table thead th a {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active table.wp-list-table tbody tr,
+body.wn-active table.wp-list-table.striped > tbody > :nth-child(odd),
+body.wn-active table.wp-list-table.striped > tbody > :nth-child(even) {
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active table.wp-list-table tbody td,
+body.wn-active table.wp-list-table tbody th {
+    border-bottom: 1px solid var(--sh-border) !important;
+    font-size: 14px !important;
+    color: var(--sh-fg) !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+body.wn-active table.wp-list-table tbody tr:last-child td,
+body.wn-active table.wp-list-table tbody tr:last-child th {
+    border-bottom: 0 !important;
+}
+
+body.wn-active table.wp-list-table tbody tr:hover {
+    background: rgb(244 244 245 / 0.5) !important;
+}
+
+body.wn-active table.wp-list-table .row-title,
+body.wn-active table.wp-list-table strong > a {
+    color: var(--sh-fg) !important;
+    font-weight: 500 !important;
+}
+
+body.wn-active table.wp-list-table .row-actions a {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .tablenav .displaying-num,
+body.wn-active .wn-per-page-label {
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+}
+
+/* ── Caixas (postbox) e avisos ──────────────────────────────────────────── */
+
+body.wn-active .postbox {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active .postbox-header {
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .postbox-header h2 {
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .notice,
+body.wn-active div.updated,
+body.wn-active div.error {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    border-left-width: 1px !important;
+}
+
+/* ── Painel (dashboard) ─────────────────────────────────────────────────── */
+
+body.wn-active #wn-dashboard-wrap .wn-dash-greeting {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date,
+body.wn-active #wn-dashboard-wrap .wn-dash-section-sub {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-kpi-card,
+body.wn-active #wn-dashboard-wrap .wn-dash-section-card {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date {
+    text-transform: none !important;
+    margin-top: 4px !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-date::first-letter {
+    text-transform: uppercase;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-header-row {
+    margin-bottom: 24px !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-value {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-label,
+body.wn-active #wn-dashboard-wrap .wn-quick-desc,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-time,
+body.wn-active #wn-dashboard-wrap .wn-kpi-desc,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-count {
+    color: var(--sh-muted-fg) !important;
+}
+
+/* Ícones neutros, como no shadcn (sem fundos coloridos) */
+body.wn-active #wn-dashboard-wrap .wn-stat-icon-wrap,
+body.wn-active #wn-dashboard-wrap .wn-quick-icon-wrap,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-icon,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-icon {
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-stat-icon-wrap svg,
+body.wn-active #wn-dashboard-wrap .wn-quick-icon-wrap svg,
+body.wn-active #wn-dashboard-wrap .wn-activity-row-icon svg,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-icon svg {
+    stroke: currentColor !important;
+}
+
+/* Atalhos e itens: fundo branco, borda fina, hover cinza */
+body.wn-active #wn-dashboard-wrap .wn-quick-item,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-card {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-quick-item:hover,
+body.wn-active #wn-dashboard-wrap .wn-cpt-item-card:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-cpt-cards-grid {
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-cpt-add-btn {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 6px !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active #wn-dashboard-wrap .wn-dash-section-title {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+/* ── Busca da lista ─────────────────────────────────────────────────────── */
+
+body.wn-active p.search-box {
+    gap: 8px !important;
+    margin-left: 12px !important;
+}
+
+body.wn-active p.search-box input[type="submit"],
+body.wn-active p.search-box .button {
+    background: var(--sh-bg) !important;
+    border: 1px solid var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+    border-radius: var(--sh-radius) !important;
+    height: 36px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active p.search-box input[type="submit"]:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active .wn-per-page-select {
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: var(--sh-radius) !important;
+    border-color: var(--sh-border) !important;
+}
+
+
+/* ── Tabelas no estilo Data Table (shadcn) ─────────────────────────────── */
+
+body.wn-active table.wp-list-table thead th,
+body.wn-active table.wp-list-table thead td,
+body.wn-active table.wp-list-table tfoot th,
+body.wn-active table.wp-list-table tfoot td {
+    color: var(--sh-fg) !important;
+    font-weight: 500 !important;
+    height: 42px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    vertical-align: middle !important;
+}
+
+body.wn-active table.wp-list-table thead th a,
+body.wn-active table.wp-list-table tfoot th a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 4px 6px !important;
+    margin: 0 -6px !important;
+    border-radius: 6px !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active table.wp-list-table thead th a:hover {
+    background: var(--sh-muted) !important;
+}
+
+/* Ícone de ordenação: ⇅ nas ordenáveis, ↑/↓ na coluna ordenada */
+body.wn-active table.wp-list-table th.sortable a::after,
+body.wn-active table.wp-list-table th.sorted a::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background: currentColor;
+    opacity: 0.55;
+    -webkit-mask: var(--sh-sort-icon) center / contain no-repeat;
+    mask: var(--sh-sort-icon) center / contain no-repeat;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table th.sorted.asc a::after {
+    opacity: 1;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table th.sorted.desc a::after {
+    opacity: 1;
+    --sh-sort-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E");
+}
+
+body.wn-active table.wp-list-table .sorting-indicators {
+    display: none !important;
+}
+
+/* Linhas compactas */
+body.wn-active table.wp-list-table tbody td,
+body.wn-active table.wp-list-table tbody th {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+    vertical-align: middle !important;
+}
+
+body.wn-active table.wp-list-table tbody .column-primary {
+    vertical-align: top !important;
+}
+
+/* Estados do post (Rascunho, Pendente, Privado…) como badge */
+body.wn-active table.wp-list-table .post-state {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 20px !important;
+    padding: 0 8px !important;
+    margin-left: 4px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 999px !important;
+    background: var(--sh-bg) !important;
+    color: #52525b !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    vertical-align: middle !important;
+}
+
+/* Paginação: botões quadrados com borda */
+body.wn-active .tablenav .tablenav-pages .pagination-links {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+body.wn-active .tablenav .tablenav-pages a,
+body.wn-active .tablenav .tablenav-pages .tablenav-pages-navspan,
+body.wn-active .tablenav .tablenav-pages span.current {
+    min-width: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages a:hover {
+    background: var(--sh-accent) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .tablenav-pages-navspan.disabled {
+    opacity: 0.45 !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .paging-input,
+body.wn-active .tablenav .tablenav-pages .tablenav-paging-text {
+    margin: 0 6px !important;
+    font-size: 13px !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .current-page {
+    width: 44px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+}
+
+/* Paginação só embaixo (como no Data Table); no topo ficam filtros e linhas */
+body.wn-active .tablenav.top .tablenav-pages {
+    display: none !important;
+}
+
+body.wn-active .tablenav.bottom .tablenav-pages {
+    margin-left: auto !important;
+    float: none !important;
+    gap: 12px !important;
+}
+
+body.wn-active .tablenav.bottom .displaying-num {
+    margin-right: 8px !important;
+}
+
+/* Cabeçalhos ordenáveis com a mesma cor dos demais */
+body.wn-active table.wp-list-table thead th.sortable a,
+body.wn-active table.wp-list-table thead th.sorted a,
+body.wn-active table.wp-list-table thead th.sortable a span,
+body.wn-active table.wp-list-table thead th.sorted a span {
+    color: var(--sh-fg) !important;
+}
+
+/* Título + estado na mesma linha, sem o "—" do WordPress */
+body.wn-active table.wp-list-table td.column-title > strong {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 0 !important;
+}
+
+body.wn-active table.wp-list-table td.column-title > strong .row-title {
+    font-size: 14px !important;
+}
+
+body.wn-active table.wp-list-table td.column-title > strong .post-state {
+    margin-left: 0 !important;
+}
+
+body.wn-active .tablenav.bottom .wn-per-page-container {
+    margin-left: auto !important;
+}
+
+body.wn-active .tablenav.bottom .wn-per-page-container + .tablenav-pages {
+    margin-left: 16px !important;
+}
+
+body.wn-active .tablenav .tablenav-pages .paging-input {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active p.search-box {
+        margin-left: 0 !important;
+    }
+
+    body.wn-active .tablenav.bottom .wn-per-page-container + .tablenav-pages {
+        margin-left: 0 !important;
+    }
+}
+
+/* ── Seletores com o mesmo raio e altura dos botões ────────────────────── */
+
+body.wn-active select,
+body.wn-active .tablenav select,
+body.wn-active .wp-filter select,
+body.wn-active .wn-per-page-select {
+    border-radius: var(--sh-radius) !important;
+}
+
+body.wn-active .tablenav select,
+body.wn-active .wn-per-page-select {
+    height: 36px !important;
+    min-height: 36px !important;
+    line-height: 34px !important;
+}
+
+/* ── Envio de plugin/tema (.zip): dropzone no estilo shadcn ────────────── */
+
+body.wn-active .upload-plugin,
+body.wn-active .upload-theme,
+body.wn-active .upload-view {
+    padding: 8px 0 28px !important;
+    text-align: center !important;
+}
+
+body.wn-active .upload-plugin .install-help,
+body.wn-active .upload-theme .install-help {
+    margin: 0 0 12px !important;
+    font-size: 13px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wp-upload-form {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 24px !important;
+    border: 1.5px dashed #d4d4d8 !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    transition: border-color 150ms ease, background 150ms ease !important;
+}
+
+body.wn-active .wp-upload-form::before {
+    display: none !important;
+}
+
+body.wn-active .wp-upload-form:hover,
+body.wn-active .wp-upload-form.wn-dropzone--over {
+    border-color: var(--wn-accent, #3858e9) !important;
+    background: #fafafa !important;
+}
+
+body.wn-active .wp-upload-form.wn-dz--ready {
+    border-style: solid !important;
+    border-color: var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    align-items: stretch !important;
+}
+
+body.wn-active .wp-upload-form .wn-dz-native,
+body.wn-active .wp-upload-form input[type="submit"].button.wn-dz-native,
+body.wn-active .wp-upload-form [hidden],
+body.wn-active .wp-upload-form button.button[hidden] {
+    display: none !important;
+}
+
+body.wn-active .wn-dz {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    cursor: pointer;
+}
+
+body.wn-active .wn-dz-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+    border: 1px solid var(--sh-border);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--sh-fg);
+    background: var(--sh-bg);
+}
+
+body.wn-active .wn-dz-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.wn-active .wn-dz-title {
+    margin: 0 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .wn-dz-sub {
+    margin: 0 0 10px !important;
+    font-size: 12px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-dz-browse.button {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 13px !important;
+}
+
+/* Ficheiro escolhido */
+body.wn-active .wn-dz-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius);
+    text-align: left;
+}
+
+body.wn-active .wn-dz-file-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+body.wn-active .wn-dz-file-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.wn-active .wn-dz-file-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+body.wn-active .wn-dz-file-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sh-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.wn-active .wn-dz-file-size {
+    font-size: 12px;
+    color: var(--sh-muted-fg);
+}
+
+body.wn-active .wn-dz-remove {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+body.wn-active .wn-dz-remove:hover {
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+}
+
+body.wn-active .wn-dz-remove svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wp-upload-form .wn-dz-install.button {
+    width: 100% !important;
+}
+
+/* Espaço entre os grupos de ações/filtros da tabela */
+body.wn-active .tablenav .alignleft.actions {
+    margin-right: 8px !important;
+}
+
+/* ── Botão "Exibir" (opções de ecrã do WordPress) ──────────────────────── */
+
+body.wn-active .wn-view-opts {
+    position: relative !important;
+    display: inline-flex !important;
+}
+
+body.wn-active .tablenav .wn-view-opts {
+    float: right !important;
+    margin-left: 8px !important;
+}
+
+body.wn-active .wn-view-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wn-view-pop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 1000;
+    width: 300px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--sh-bg);
+    border: 1px solid var(--sh-border);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.05);
+    text-align: left;
+}
+
+body.wn-active .wn-view-pop[hidden] {
+    display: none;
+}
+
+body.wn-active .wn-view-pop #adv-settings {
+    margin: 0;
+}
+
+body.wn-active .wn-view-pop fieldset {
+    float: none !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+}
+
+body.wn-active .wn-view-pop fieldset + fieldset {
+    border-top: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .wn-view-pop legend {
+    float: none !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-view-pop fieldset label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 6px 4px !important;
+    border-radius: 6px !important;
+    font-size: 14px !important;
+    color: var(--sh-fg) !important;
+    line-height: 1.3 !important;
+}
+
+body.wn-active .wn-view-pop fieldset.metabox-prefs label:hover {
+    background: var(--sh-muted) !important;
+}
+
+body.wn-active .wn-view-pop input[type="checkbox"],
+body.wn-active .wn-view-pop input[type="radio"] {
+    margin: 0 !important;
+}
+
+body.wn-active .wn-view-pop .screen-options label {
+    padding: 0 !important;
+    font-size: 13px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .wn-view-pop .screen-per-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 6px 0 0 !important;
+}
+
+body.wn-active .wn-view-pop .submit {
+    margin: 0 !important;
+    padding: 8px 10px 10px !important;
+    border-top: 1px solid var(--sh-border);
+}
+
+body.wn-active .wn-view-pop .submit .button {
+    width: 100% !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active .tablenav .wn-view-opts {
+        float: none !important;
+        margin-left: 0 !important;
+    }
+
+    body.wn-active .wn-view-pop {
+        width: min(300px, calc(100vw - 32px));
+    }
+}
+
+/* ── Caixas de seleção e rádios (mesmo tamanho em qualquer tela) ───────── */
+
+body.wn-active input[type="checkbox"],
+body.wn-active input[type="radio"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #a1a1aa !important;
+    border-radius: 4px !important;
+    background: #ffffff center / 12px no-repeat !important;
+    box-shadow: none !important;
+    vertical-align: middle !important;
+    cursor: pointer;
+}
+
+body.wn-active input[type="radio"] {
+    border-radius: 50% !important;
+}
+
+body.wn-active input[type="checkbox"]::before,
+body.wn-active input[type="radio"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+body.wn-active input[type="checkbox"]:checked {
+    border-color: var(--wn-accent, #18181b) !important;
+    background-color: var(--wn-accent, #18181b) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") !important;
+}
+
+body.wn-active input[type="radio"]:checked {
+    border-color: var(--wn-accent, #18181b) !important;
+    background: var(--wn-accent, #18181b) !important;
+    box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+body.wn-active input[type="checkbox"]:focus-visible,
+body.wn-active input[type="radio"]:focus-visible {
+    outline: 2px solid var(--sh-ring) !important;
+    outline-offset: 2px !important;
+}
+
+body.wn-active input[type="checkbox"]:disabled,
+body.wn-active input[type="radio"]:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed;
+}
+
+/* Campo de pesquisa mais estreito no computador, para caber o "Exibir" na mesma linha */
+@media screen and (min-width: 783px) {
+    body.wn-active p.search-box input[type="search"] {
+        width: 180px !important;
+        min-width: 0 !important;
+    }
+}
+
+/* "Aplicar" das opções de ecrã como botão primário */
+body.wn-active .wn-view-pop .submit input.button-primary,
+body.wn-active .wn-view-pop #screen-options-apply {
+    background: var(--wn-accent, #18181b) !important;
+    border-color: var(--wn-accent, #18181b) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Gaveta de filtros dos temas (Sheet do shadcn)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active .wp-filter.show-filters::before,
+body.wn-active:has(.filter-drawer.wn-drawer-open)::before {
+    background: rgba(9, 9, 11, 0.4) !important;
+    backdrop-filter: blur(2px) !important;
+}
+
+body.wn-active .filter-drawer {
+    width: 400px !important;
+    border-left: 1px solid var(--sh-border) !important;
+    box-shadow: -10px 0 40px rgb(0 0 0 / 0.12) !important;
+}
+
+body.wn-active .filter-drawer .wn-sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 22px 16px;
+    background: var(--sh-bg);
+    border-bottom: 1px solid var(--sh-border);
+}
+
+body.wn-active .filter-drawer .wn-sheet-head strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sh-fg);
+}
+
+body.wn-active .filter-drawer .wn-sheet-head span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--sh-muted-fg);
+}
+
+body.wn-active .filter-drawer .wn-sheet-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+body.wn-active .filter-drawer .wn-sheet-close:hover {
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+}
+
+body.wn-active .filter-drawer .wn-sheet-close svg {
+    width: 16px;
+    height: 16px;
+}
+
+body.wn-active .filter-drawer fieldset.filter-group {
+    padding: 16px 22px !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .filter-drawer fieldset.filter-group:first-of-type {
+    padding-top: 16px !important;
+}
+
+body.wn-active .filter-drawer fieldset.filter-group legend {
+    margin: 0 0 10px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+/* Opções em fichas: o checkbox fica oculto e a ficha mostra o estado */
+body.wn-active .filter-drawer .filter-group-feature {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+}
+
+body.wn-active .filter-drawer .filter-group-feature input[type="checkbox"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+body.wn-active .filter-drawer .filter-group-feature label {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 999px !important;
+    background: var(--sh-bg) !important;
+    font-size: 13px !important;
+    color: #3f3f46 !important;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease !important;
+}
+
+body.wn-active .filter-drawer .filter-group-feature label:hover {
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .filter-drawer .filter-group-feature input[type="checkbox"]:checked + label {
+    background: var(--wn-accent, #18181b) !important;
+    border-color: var(--wn-accent, #18181b) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active .filter-drawer .filter-group-feature input[type="checkbox"]:focus-visible + label {
+    outline: 2px solid var(--sh-ring) !important;
+    outline-offset: 2px !important;
+}
+
+body.wn-active .filter-drawer .buttons {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 2 !important;
+    margin-top: auto !important;
+    gap: 8px !important;
+    padding: 14px 22px !important;
+    background: var(--sh-bg) !important;
+    border-top: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .filter-drawer .buttons .button {
+    flex: 1 !important;
+}
+
+body.wn-active .filter-drawer .buttons .apply-filters {
+    background: var(--wn-accent, #18181b) !important;
+    border-color: var(--wn-accent, #18181b) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Detalhes do tema (sobreposição em Temas)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active .theme-overlay .theme-backdrop {
+    background: rgba(9, 9, 11, 0.4) !important;
+    backdrop-filter: blur(2px);
+}
+
+body.wn-active .theme-overlay .theme-wrap {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.18) !important;
+    overflow: hidden !important;
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active .theme-overlay .theme-header {
+    height: 56px !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active .theme-overlay .theme-header button {
+    width: 56px !important;
+    height: 56px !important;
+    border: 0 !important;
+    color: var(--sh-muted-fg) !important;
+    background: transparent !important;
+}
+
+body.wn-active .theme-overlay .theme-header button:hover,
+body.wn-active .theme-overlay .theme-header button:focus {
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .theme-overlay .theme-header .left,
+body.wn-active .theme-overlay .theme-header .right {
+    border-right: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .theme-overlay .theme-header .close {
+    border-left: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active .theme-overlay .theme-about {
+    top: 56px !important;
+    padding: 28px 32px !important;
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active .theme-overlay .theme-screenshots .screenshot {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-name {
+    margin: 0 0 6px !important;
+    font-size: 26px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-version {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 22px !important;
+    margin: 0 0 0 8px !important;
+    padding: 0 8px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    color: #52525b !important;
+    vertical-align: middle !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-author {
+    margin: 0 0 18px !important;
+    font-size: 14px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-author a {
+    color: var(--sh-fg) !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-description {
+    margin: 0 0 20px !important;
+    font-size: 14px !important;
+    line-height: 1.65 !important;
+    color: #3f3f46 !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-tags {
+    margin: 0 !important;
+    padding-top: 16px !important;
+    border-top: 1px solid var(--sh-border) !important;
+    font-size: 13px !important;
+    line-height: 1.7 !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .theme-overlay .theme-info .theme-tags span {
+    display: block !important;
+    margin-bottom: 4px !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .theme-overlay .theme-actions {
+    height: auto !important;
+    min-height: 64px !important;
+    padding: 12px 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    background: #fafafa !important;
+    border-top: 1px solid var(--sh-border) !important;
+    box-sizing: border-box !important;
+}
+
+/* Mesma regra do WordPress: só o grupo de botões do estado atual (ativo/inativo) */
+body.wn-active .theme-overlay .theme-actions .active-theme,
+body.wn-active .theme-overlay.active .theme-actions .inactive-theme {
+    display: none !important;
+}
+
+body.wn-active .theme-overlay .theme-actions .inactive-theme,
+body.wn-active .theme-overlay.active .theme-actions .active-theme {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body.wn-active .theme-overlay .theme-actions .button {
+    margin: 0 !important;
+}
+
+body.wn-active .theme-overlay .theme-actions .delete-theme {
+    position: static !important;
+    color: var(--sh-destructive) !important;
+    border-color: #fecaca !important;
+}
+
+body.wn-active .theme-overlay .theme-actions .delete-theme:hover {
+    background: #fef2f2 !important;
+    color: var(--sh-destructive) !important;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Detalhes do plugin (janela Thickbox + página dentro do iframe)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active #TB_overlay {
+    background: rgba(9, 9, 11, 0.45) !important;
+    opacity: 1 !important;
+    backdrop-filter: blur(2px);
+}
+
+body.wn-active #TB_window.plugin-details-modal {
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.22) !important;
+}
+
+body.wn-active #TB_window.plugin-details-modal #TB_title {
+    background: transparent !important;
+    border: 0 !important;
+}
+
+body.wn-active #TB_window.plugin-details-modal #TB_closeWindowButton {
+    top: 12px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    z-index: 5 !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15) !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #TB_window.plugin-details-modal #TB_closeWindowButton .tb-close-icon {
+    width: 34px !important;
+    height: 34px !important;
+    top: 0 !important;
+    left: 0 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #TB_window.plugin-details-modal #TB_closeWindowButton .tb-close-icon::before {
+    font-size: 20px !important;
+    line-height: 34px !important;
+}
+
+/* Dentro do iframe (plugin-install.php?tab=plugin-information) */
+body.wn-active #plugin-information-title.with-banner {
+    position: relative !important;
+}
+
+body.wn-active #plugin-information-title.with-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+    pointer-events: none;
+}
+
+body.wn-active #plugin-information-title.with-banner h2 {
+    z-index: 1 !important;
+    left: 24px !important;
+    bottom: 18px !important;
+    max-width: calc(100% - 48px) !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: #ffffff !important;
+    font-size: 28px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.35) !important;
+}
+
+body.wn-active #plugin-information-title:not(.with-banner) {
+    padding: 20px 24px !important;
+    background: var(--sh-bg) !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active #plugin-information-title:not(.with-banner) h2 {
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #plugin-information-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    padding: 0 16px !important;
+    background: var(--sh-bg) !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active #plugin-information-tabs a {
+    float: none !important;
+    margin: 0 !important;
+    padding: 12px 10px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+}
+
+body.wn-active #plugin-information-tabs a:hover {
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #plugin-information-tabs a.current {
+    color: var(--sh-fg) !important;
+    box-shadow: inset 0 -2px 0 var(--sh-fg) !important;
+}
+
+body.wn-active #plugin-information-content {
+    background: var(--sh-bg) !important;
+}
+
+body.wn-active #plugin-information .fyi {
+    background: #fafafa !important;
+    border-left: 1px solid var(--sh-border) !important;
+}
+
+body.wn-active #plugin-information .fyi ul {
+    margin: 0 !important;
+}
+
+body.wn-active #plugin-information .fyi li {
+    display: flex !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    font-size: 13px !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #plugin-information .fyi li strong {
+    font-weight: 400 !important;
+    color: var(--sh-muted-fg) !important;
+    flex-shrink: 0 !important;
+}
+
+body.wn-active #plugin-information .fyi h3 {
+    margin: 18px 0 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active #plugin-information .fyi a {
+    color: var(--sh-fg) !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+}
+
+body.wn-active #plugin-information #section-holder {
+    font-size: 14px !important;
+    line-height: 1.65 !important;
+    color: #3f3f46 !important;
+}
+
+body.wn-active #plugin-information #section-holder h2,
+body.wn-active #plugin-information #section-holder h3 {
+    color: var(--sh-fg) !important;
+    font-weight: 600 !important;
+}
+
+body.wn-active #plugin-information-footer {
+    height: auto !important;
+    min-height: 60px !important;
+    padding: 12px 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    background: #fafafa !important;
+    border-top: 1px solid var(--sh-border) !important;
+    box-sizing: border-box !important;
+}
+
+body.wn-active #plugin-information-footer .button {
+    float: none !important;
+    margin: 0 !important;
+    background: var(--wn-accent, #18181b) !important;
+    border-color: var(--wn-accent, #18181b) !important;
+    color: var(--wn-text-act, #ffffff) !important;
+}
+
+body.wn-active #plugin-information-footer .button.disabled {
+    background: var(--sh-muted) !important;
+    border-color: var(--sh-border) !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+/* Botões da gaveta no rodapé (no HTML do WordPress eles vêm antes dos filtros) */
+body.wn-active .filter-drawer .buttons {
+    order: 99 !important;
+}
+
+body.wn-active .filter-drawer fieldset.filter-group,
+body.wn-active .filter-drawer .wn-sheet-head {
+    flex-shrink: 0 !important;
+}
+
+/* Título do plugin sem a moldura clara do WordPress */
+body.wn-active #plugin-information-title.with-banner h2 {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+
+/* Janela de detalhes do tema centrada e acima do menu lateral (como a dos plugins) */
+body.wn-active .theme-overlay .theme-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100000 !important;
+}
+
+body.wn-active .theme-overlay .theme-wrap {
+    position: fixed !important;
+    z-index: 100001 !important;
+    top: 32px !important;
+    bottom: 32px !important;
+    left: 50% !important;
+    right: auto !important;
+    width: min(1180px, calc(100vw - 48px)) !important;
+    transform: translateX(-50%) !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+body.wn-active .theme-overlay .theme-header {
+    position: relative !important;
+    flex-shrink: 0 !important;
+}
+
+body.wn-active .theme-overlay .theme-about {
+    position: relative !important;
+    top: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+}
+
+body.wn-active .theme-overlay .theme-actions {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    flex-shrink: 0 !important;
+}
+
+@media screen and (max-width: 782px) {
+    body.wn-active .theme-overlay .theme-wrap {
+        top: 12px !important;
+        bottom: 12px !important;
+        width: calc(100vw - 24px) !important;
+    }
+
+    body.wn-active .theme-overlay .theme-about {
+        padding: 20px !important;
+    }
+
+    body.wn-active .theme-overlay .theme-actions {
+        flex-wrap: wrap !important;
+    }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Botões que o WordPress esconde por classe (o .button acima força display)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active .button.hidden,
+body.wn-active .button[hidden],
+body.wn-active.js .button.hide-if-js,
+body.wn-active .upload-php .media-frame-menu-toggle,
+body.wn-active.upload-php .media-frame-menu-toggle,
+body.wn-active.upload-php .media-frame-menu-heading {
+    display: none !important;
+}
+
+@media screen and (min-width: 901px) {
+    body.wn-active .media-frame-menu-toggle {
+        display: none !important;
+    }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Biblioteca de mídia: sem a barra lateral de pastas
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active #wn-mf-sidebar {
+    display: none !important;
+}
+
+body.wn-active .wn-mf-layout {
+    display: block !important;
+}
+
+body.wn-active .wn-mf-main {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* "Nova pasta" à esquerda de "Adicionar ficheiro" (os dois flutuam à direita) */
+body.wn-active .wn-mf-head-new.button {
+    float: right !important;
+    margin: 0 8px 0 0 !important;
+}
+
+body.wn-active .wn-mf-head-new svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.wn-active .wn-mf-card--none .wn-mf-card-ico {
+    color: var(--sh-muted-fg) !important;
+}
+
+/* Barra de ferramentas da grade: tudo numa linha, pesquisa à direita */
+body.wn-active.upload-php .media-toolbar.wp-filter {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 16px !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+
+body.wn-active.upload-php .media-toolbar-secondary,
+body.wn-active.upload-php .media-toolbar-primary {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    float: none !important;
+    max-width: none !important;
+    height: auto !important;
+}
+
+body.wn-active.upload-php .media-toolbar-secondary > *,
+body.wn-active.upload-php .media-toolbar-primary > * {
+    margin: 0 !important;
+    float: none !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch {
+    display: inline-flex !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a {
+    width: 30px !important;
+    height: 30px !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 6px !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a.current {
+    background: var(--sh-bg) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08) !important;
+}
+
+body.wn-active.upload-php .media-toolbar .media-toolbar-primary input.search {
+    width: 220px !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Áreas de envio nativas do WordPress (Enviar mídia e "Adicionar ficheiro")
+   ═════════════════════════════════════════════════════════════════════════ */
+
+body.wn-active #drag-drop-area,
+body.wn-active .uploader-inline .uploader-inline-content,
+body.wn-active .uploader-inline .upload-ui {
+    border-radius: 12px !important;
+}
+
+body.wn-active #drag-drop-area {
+    border: 1.5px dashed #d4d4d8 !important;
+    background: var(--sh-bg) !important;
+    transition: border-color 150ms ease, background 150ms ease !important;
+}
+
+body.wn-active .drag-over #drag-drop-area,
+body.wn-active #drag-drop-area:hover {
+    border-color: var(--wn-accent, #3858e9) !important;
+    background: #fafafa !important;
+}
+
+body.wn-active .uploader-inline {
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    border: 1.5px dashed #d4d4d8 !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+}
+
+body.wn-active .uploader-inline .drop-instructions,
+body.wn-active #drag-drop-area .drag-drop-info {
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active .uploader-inline .drop-instructions::before,
+body.wn-active #drag-drop-area .drag-drop-inside::before {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border: 1px solid var(--sh-border);
+    border-radius: 50%;
+    background: var(--sh-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='17 8 12 3 7 8'/%3E%3Cline x1='12' y1='3' x2='12' y2='15'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+body.wn-active .uploader-inline .upload-ui p,
+body.wn-active #drag-drop-area .drag-drop-inside p {
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .uploader-inline .max-upload-size,
+body.wn-active .post-upload-ui .max-upload-size,
+body.wn-active .upload-flash-bypass,
+body.wn-active .upload-html-bypass {
+    font-size: 12px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+body.wn-active .uploader-inline .close {
+    border-radius: 6px !important;
+    color: var(--sh-muted-fg) !important;
+}
+
+
+body.wn-active .wn-mf-card--none .wn-mf-card-ico svg {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 2 !important;
+    stroke-linecap: round !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a::before {
+    color: var(--sh-muted-fg) !important;
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 1 !important;
+}
+
+body.wn-active.upload-php .media-toolbar .view-switch a.current::before {
+    color: var(--sh-fg) !important;
+}
+
+body.wn-active.upload-php .media-toolbar select.attachment-filters {
+    max-width: 260px !important;
+    width: auto !important;
+}
+
+/* ── Snackbars (avisos do WP como toasts) ─────────────────────────────── */
+#wpbody-content .wn-toasted { display: none !important; }
+#wn-toasts {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 160000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+.wn-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 10px 12px 14px;
+    background: var(--sh-bg, #fff);
+    color: var(--sh-fg, #09090b);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px -6px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06);
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+    transition: opacity .2s ease, transform .2s ease;
+}
+.wn-toast.is-in { opacity: 1; transform: none; }
+.wn-toast.is-out { opacity: 0; transform: translateX(16px); }
+.wn-toast-icon { flex-shrink: 0; display: inline-flex; margin-top: 1px; }
+.wn-toast.is-success .wn-toast-icon { color: #16a34a; }
+.wn-toast.is-error .wn-toast-icon { color: var(--sh-destructive, #dc2626); }
+.wn-toast.is-warning .wn-toast-icon { color: #d97706; }
+.wn-toast.is-info .wn-toast-icon { color: #2563eb; }
+.wn-toast-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wn-toast-body p { margin: 0 !important; padding: 0 !important; font-size: 13px !important; }
+.wn-toast-body p + p { margin-top: 4px !important; }
+.wn-toast-body a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.wn-toast-body h2, .wn-toast-body h3 { margin: 0 0 2px; font-size: 13px; }
+.wn-toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -2px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg, #71717a);
+    cursor: pointer;
+}
+.wn-toast-close:hover { background: var(--sh-muted, #f4f4f5); color: var(--sh-fg, #09090b); }
+
+/* ── Botões da barra da tabela: mesma altura/raio (inclui "Exibir") ───── */
+body.wn-active .tablenav .button,
+body.wn-active .tablenav input[type="submit"],
+body.wn-active .wn-view-opts .wn-view-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    line-height: 34px !important;
+    border-radius: var(--sh-radius) !important;
+    border: 1px solid var(--sh-border) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    vertical-align: middle !important;
+}
+body.wn-active .wn-view-opts .wn-view-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-weight: 500 !important;
+}
+body.wn-active .tablenav .button:hover,
+body.wn-active .wn-view-opts .wn-view-btn:hover { background: var(--sh-accent) !important; }
+body.wn-active .tablenav .wn-view-opts { margin-top: 0 !important; align-items: center !important; }
+body.wn-active .wn-per-page-container { display: none !important; }
+
+/* Foco dos seletores no padrão shadcn (anel suave, sem borda azul) */
+body.wn-active select:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sh-ring) 35%, transparent) !important;
+    outline: none !important;
+}
+
+/* ── Editor clássico (TinyMCE) no estilo shadcn ───────────────────────── */
+body.wn-active #post-body-content #postdivrich { margin-top: 16px !important; }
+body.wn-active .wp-editor-wrap .wp-editor-tools {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    background: transparent !important;
+    padding: 0 0 10px !important;
+    border: 0 !important;
+}
+body.wn-active .wp-editor-tools .wp-media-buttons { float: none !important; display: flex !important; gap: 8px !important; }
+body.wn-active .wp-editor-tools .wp-media-buttons .button { margin: 0 !important; height: 36px !important; }
+body.wn-active .wp-editor-tabs {
+    float: none !important;
+    display: inline-flex !important;
+    margin-left: auto !important;
+    padding: 3px !important;
+    gap: 2px !important;
+    background: var(--sh-muted) !important;
+    border-radius: var(--sh-radius) !important;
+}
+body.wn-active .wp-switch-editor {
+    float: none !important;
+    margin: 0 !important;
+    height: 28px !important;
+    padding: 0 12px !important;
+    line-height: 28px !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    top: 0 !important;
+}
+body.wn-active .tmce-active .switch-tmce,
+body.wn-active .html-active .switch-html {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .wp-editor-container {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .wp-editor-container .mce-panel,
+body.wn-active .wp-editor-container .mce-tinymce { border: 0 !important; box-shadow: none !important; background: var(--sh-bg) !important; }
+body.wn-active div.mce-toolbar-grp {
+    background: var(--sh-bg) !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    padding: 6px 8px !important;
+}
+body.wn-active div.mce-toolbar-grp > div { padding: 0 !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn,
+body.wn-active .qt-dfw { margin: 1px !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn {
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn button { padding: 6px !important; }
+body.wn-active .mce-toolbar .mce-ico { color: var(--sh-fg) !important; opacity: .8; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn:hover,
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn:focus { background: var(--sh-muted) !important; color: var(--sh-fg) !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active,
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active:hover { background: var(--sh-muted) !important; }
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-active .mce-ico { opacity: 1; }
+/* Separadores entre grupos */
+body.wn-active .mce-toolbar .mce-btn-group:not(:first-child) {
+    border-left: 1px solid var(--sh-border) !important;
+    margin-left: 4px !important;
+    padding-left: 4px !important;
+}
+body.wn-active .mce-toolbar .mce-container-body { display: flex; flex-wrap: wrap; align-items: center; }
+/* Seletor "Paragraph" */
+body.wn-active .mce-toolbar .mce-listbox,
+body.wn-active .mce-toolbar .mce-listbox:hover {
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    border-radius: 6px !important;
+}
+body.wn-active .mce-toolbar .mce-listbox:hover { background: var(--sh-muted) !important; }
+body.wn-active .mce-toolbar .mce-listbox button { padding: 5px 26px 5px 8px !important; }
+body.wn-active .mce-toolbar .mce-listbox .mce-txt { font-size: 13px !important; color: var(--sh-fg) !important; }
+/* Barra do modo Código */
+body.wn-active .quicktags-toolbar {
+    background: var(--sh-bg) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sh-border) !important;
+    padding: 6px 8px !important;
+}
+body.wn-active .quicktags-toolbar input.button.button-small {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.wn-active .quicktags-toolbar input.button.button-small:hover { background: var(--sh-muted) !important; }
+body.wn-active .wp-editor-area { border: 0 !important; }
+/* Rodapé (contagem de palavras) */
+body.wn-active #post-status-info {
+    border: 1px solid var(--sh-border) !important;
+    border-top: 0 !important;
+    border-radius: 0 0 12px 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+}
+body.wn-active #post-status-info td { color: var(--sh-muted-fg) !important; font-size: 12px !important; padding: 4px 12px !important; }
+body.wn-active #postdivrich .wp-editor-container { border-radius: 12px 12px 0 0 !important; }
+body.wn-active #postdivrich #post-status-info { position: relative; z-index: 0; }
+
+/* Botão de modo sem distração dentro da barra, alinhado aos demais */
+body.wn-active .mce-toolbar .mce-btn-group .mce-btn.mce-wp-dfw {
+    position: absolute !important;
+    top: 50% !important;
+    right: 8px !important;
+    margin: 0 !important;
+    transform: translateY(-50%);
+}
+body.wn-active .mce-toolbar .mce-btn-group:has(> div > .mce-wp-dfw:only-child) { border-left: 0 !important; }
+body.wn-active.has-dfw div.mce-toolbar-grp .mce-toolbar.mce-first,
+body.wn-active .has-dfw div.mce-toolbar-grp .mce-toolbar.mce-first { padding-right: 44px !important; }
+body.wn-active div.mce-toolbar-grp .mce-toolbar.mce-first { position: relative !important; }
+body.wn-active .qt-dfw { position: absolute !important; top: 50% !important; right: 8px !important; margin: 0 !important; transform: translateY(-50%); border-radius: 6px !important; }
+body.wn-active .quicktags-toolbar { position: relative !important; }
+
+/* Separação entre barra e conteúdo (também no modo de editor expandido) */
+body.wn-active #wp-content-wrap div.mce-toolbar-grp,
+body.wn-active .wp-editor-wrap div.mce-toolbar-grp {
+    border-bottom: 1px solid var(--sh-border) !important;
+}
+body.wn-active #wp-content-wrap .mce-edit-area { border-top: 0 !important; }
+
+/* ── Abas padrão do WP (.nav-tab-wrapper) como tabs do shadcn ─────────── */
+body.wn-active .nav-tab-wrapper,
+body.wn-active .wrap h2.nav-tab-wrapper,
+body.wn-active h1.nav-tab-wrapper {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    margin: 8px 0 20px !important;
+    border: 0 !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-muted) !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+body.wn-active .nav-tab-wrapper .nav-tab {
+    float: none !important;
+    margin: 0 !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    white-space: nowrap;
+}
+body.wn-active .nav-tab-wrapper .nav-tab:hover { color: var(--sh-fg) !important; }
+body.wn-active .nav-tab-wrapper .nav-tab-active,
+body.wn-active .nav-tab-wrapper .nav-tab-active:hover,
+body.wn-active .nav-tab-wrapper .nav-tab-active:focus {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    box-shadow: var(--sh-shadow-xs), 0 0 0 1px var(--sh-border) !important;
+}
+body.wn-active .nav-tab-wrapper .nav-tab:focus-visible { outline: 2px solid var(--sh-ring) !important; outline-offset: 1px; }
+
+/* ── Saúde do site ────────────────────────────────────────────────────── */
+body.wn-active .health-check-header { background: var(--sh-bg) !important; border-bottom: 1px solid var(--sh-border) !important; }
+body.wn-active .health-check-tabs-wrapper { gap: 4px; }
+body.wn-active .health-check-tab { color: var(--sh-muted-fg) !important; font-weight: 500 !important; }
+body.wn-active .health-check-tab.active,
+body.wn-active .health-check-tab:hover { color: var(--sh-fg) !important; }
+body.wn-active .health-check-tab.active { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
+body.wn-active .health-check-body h2 { font-size: 18px !important; font-weight: 600 !important; }
+body.wn-active .health-check-body h3:not(.health-check-accordion-heading) { font-size: 16px !important; font-weight: 600 !important; margin-top: 32px !important; }
+body.wn-active .health-check-body p { color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active .health-check-accordion-heading + .health-check-accordion-panel + .health-check-accordion-heading,
+body.wn-active .health-check-accordion-heading:not(:first-child) { border-top: 1px solid var(--sh-border) !important; }
+body.wn-active .health-check-accordion-trigger {
+    padding: 14px 52px 14px 18px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: var(--sh-fg) !important;
+    background: var(--sh-bg) !important;
+    border: 0 !important;
+}
+body.wn-active .health-check-accordion-trigger:hover { background: var(--sh-muted) !important; }
+body.wn-active .health-check-accordion-trigger:focus { outline: none !important; box-shadow: inset 0 0 0 2px var(--sh-ring) !important; }
+body.wn-active .health-check-accordion-trigger .icon { right: 20px !important; border-color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion-trigger .badge {
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 2px 10px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    background: var(--sh-muted) !important;
+    color: var(--sh-fg) !important;
+}
+body.wn-active .health-check-accordion-trigger .badge.blue { background: #eff6ff !important; color: #1d4ed8 !important; }
+body.wn-active .health-check-accordion-trigger .badge.orange { background: #fff7ed !important; color: #c2410c !important; }
+body.wn-active .health-check-accordion-trigger .badge.red { background: #fef2f2 !important; color: #b91c1c !important; }
+body.wn-active .health-check-accordion-trigger .badge.green { background: #f0fdf4 !important; color: #15803d !important; }
+body.wn-active .health-check-accordion-trigger .badge.purple,
+body.wn-active .health-check-accordion-trigger .badge.pink { background: #faf5ff !important; color: #7e22ce !important; }
+body.wn-active .health-check-accordion-trigger .badge.gray { background: var(--sh-muted) !important; color: var(--sh-muted-fg) !important; }
+body.wn-active .health-check-accordion-panel {
+    padding: 4px 18px 18px !important;
+    background: var(--sh-bg) !important;
+    font-size: 13px;
+    color: var(--sh-fg);
+}
+body.wn-active .health-check-accordion-panel .widefat { border-radius: 8px; overflow: hidden; }
+body.wn-active .site-status-has-issues.hide-if-js + .site-health-view-more,
+body.wn-active .site-health-view-more { margin-top: 16px !important; }
+body.wn-active .health-check-body .site-health-view-passed { border-radius: var(--sh-radius) !important; }
+
+/* ── Importar: tabela de importadores ─────────────────────────────────── */
+body.wn-active table.importers {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active table.importers tr,
+body.wn-active table.importers.striped > tbody > :nth-child(odd) { background: var(--sh-bg) !important; }
+body.wn-active table.importers td {
+    padding: 14px 18px !important;
+    border-top: 1px solid var(--sh-border) !important;
+    vertical-align: top;
+    font-size: 13px;
+    color: var(--sh-muted-fg);
+}
+body.wn-active table.importers tr:first-child td { border-top: 0 !important; }
+body.wn-active table.importers tr:hover td { background: color-mix(in srgb, var(--sh-muted) 50%, transparent); }
+body.wn-active table.importers .importer-title { font-size: 14px; font-weight: 500; color: var(--sh-fg); }
+body.wn-active table.importers .importer-action { margin-top: 6px; font-size: 13px; color: var(--sh-border); }
+body.wn-active table.importers .importer-action a { color: var(--sh-fg) !important; font-weight: 500; text-decoration: none; }
+body.wn-active table.importers .importer-action a:hover { text-decoration: underline; text-underline-offset: 2px; }
+body.wn-active .health-check-accordion-heading { margin: 0 !important; }
+
+/* ── Perfil: esquema de cores em cartões selecionáveis ────────────────── */
+body.wn-active #color-picker.scheme-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    max-width: 860px;
+}
+body.wn-active #color-picker .color-option {
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 10px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs);
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+    box-sizing: border-box;
+}
+body.wn-active #color-picker .color-option:hover { border-color: var(--sh-ring) !important; }
+body.wn-active #color-picker .color-option.selected {
+    background: var(--sh-bg) !important;
+    border-color: var(--sh-fg) !important;
+    box-shadow: 0 0 0 1px var(--sh-fg) !important;
+}
+body.wn-active #color-picker .color-option label {
+    flex: 1;
+    font-size: 13px !important;
+    font-weight: 500;
+    color: var(--sh-fg);
+    cursor: pointer;
+}
+body.wn-active #color-picker .color-option input[type="radio"] { margin: 0 !important; }
+body.wn-active #color-picker .color-palette {
+    width: 100% !important;
+    height: 24px;
+    margin: 2px 0 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border-radius: 6px;
+    overflow: hidden;
+    table-layout: fixed;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06);
+}
+body.wn-active #color-picker .color-palette td {
+    height: 24px !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+body.wn-active .health-check-accordion .health-check-accordion-heading { margin: 0 !important; padding: 0 !important; font-size: 14px !important; line-height: 1.4 !important; }
+body.wn-active .health-check-accordion-panel[hidden] { display: none !important; }
+
+/* ── Todos os tipos de campo (temas e plugins) ─────────────────────────── */
+body.wn-active input[type="tel"],
+body.wn-active input[type="date"],
+body.wn-active input[type="time"],
+body.wn-active input[type="datetime-local"],
+body.wn-active input[type="month"],
+body.wn-active input[type="week"] {
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 34px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    color-scheme: light;
+    accent-color: var(--wn-accent, var(--sh-primary));
+}
+body.wn-active input[type="tel"]:focus,
+body.wn-active input[type="date"]:focus,
+body.wn-active input[type="time"]:focus,
+body.wn-active input[type="datetime-local"]:focus,
+body.wn-active input[type="month"]:focus,
+body.wn-active input[type="week"]:focus,
+body.wn-active input[type="file"]:focus-visible,
+body.wn-active input[type="color"]:focus-visible {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
+/* Ícone de calendário/relógio em cinza, no tom dos demais ícones */
+body.wn-active input::-webkit-calendar-picker-indicator {
+    opacity: .55;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px;
+}
+body.wn-active input::-webkit-calendar-picker-indicator:hover { opacity: .9; background: var(--sh-muted); }
+body.wn-active input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+body.wn-active input::-webkit-datetime-edit-text { color: var(--sh-muted-fg); padding: 0 2px; }
+body.wn-active input::-webkit-datetime-edit-day-field:focus,
+body.wn-active input::-webkit-datetime-edit-month-field:focus,
+body.wn-active input::-webkit-datetime-edit-year-field:focus,
+body.wn-active input::-webkit-datetime-edit-hour-field:focus,
+body.wn-active input::-webkit-datetime-edit-minute-field:focus { background: var(--sh-muted); color: var(--sh-fg); border-radius: 3px; }
+/* Data usa o calendário shadcn (admin-datepicker.js): oculta o ícone nativo e mostra o nosso */
+@media (pointer: fine) {
+    body.wn-active input[type="date"]:not([data-native-picker]):not([readonly]):not(:disabled) {
+        padding-right: 34px !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 10px center !important;
+        cursor: pointer;
+    }
+    body.wn-active input[type="date"]:not([data-native-picker]):not([readonly]):not(:disabled)::-webkit-calendar-picker-indicator { display: none; }
+}
+
+/* Placeholder, desativado, somente leitura, inválido */
+body.wn-active input::placeholder,
+body.wn-active textarea::placeholder { color: var(--sh-muted-fg) !important; opacity: 1; }
+body.wn-active input:disabled,
+body.wn-active select:disabled,
+body.wn-active textarea:disabled {
+    opacity: .5 !important;
+    cursor: not-allowed !important;
+    background-color: var(--sh-muted) !important;
+}
+body.wn-active input[readonly],
+body.wn-active textarea[readonly] { background-color: var(--sh-muted) !important; }
+body.wn-active input.form-invalid,
+body.wn-active .form-invalid input,
+body.wn-active .form-invalid select,
+body.wn-active input[aria-invalid="true"] {
+    border-color: var(--sh-destructive) !important;
+    box-shadow: 0 0 0 3px rgb(220 38 38 / .15) !important;
+}
+
+/* Textarea */
+body.wn-active textarea { padding: 8px 10px !important; line-height: 1.5 !important; }
+
+/* Select múltiplo */
+body.wn-active select[multiple] {
+    height: auto !important;
+    padding: 4px !important;
+    background-image: none !important;
+}
+body.wn-active select[multiple] option { padding: 6px 8px; border-radius: 4px; }
+body.wn-active select[multiple] option:checked { background: var(--sh-muted) linear-gradient(0deg, var(--sh-muted), var(--sh-muted)); color: var(--sh-fg); }
+
+/* Cor */
+body.wn-active input[type="color"] {
+    width: 44px !important;
+    height: 36px !important;
+    padding: 3px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    cursor: pointer;
+}
+body.wn-active input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+body.wn-active input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+body.wn-active input[type="color"]::-moz-color-swatch { border: 0; border-radius: 5px; }
+
+/* Intervalo (range) */
+body.wn-active input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+body.wn-active input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--sh-muted); }
+body.wn-active input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--sh-muted); }
+body.wn-active input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--wn-accent, var(--sh-primary)); }
+body.wn-active input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px; margin-top: -6px;
+    border-radius: 50%;
+    background: var(--sh-bg);
+    border: 2px solid var(--wn-accent, var(--sh-primary));
+    box-shadow: var(--sh-shadow-xs);
+}
+body.wn-active input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--sh-bg);
+    border: 2px solid var(--wn-accent, var(--sh-primary));
+}
+body.wn-active input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(161 161 170 / .35); }
+
+/* Arquivo */
+body.wn-active input[type="file"] {
+    max-width: 100%;
+    padding: 3px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active input[type="file"]::file-selector-button {
+    height: 28px;
+    margin-right: 10px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--sh-muted);
+    color: var(--sh-fg);
+    font: 500 13px/28px inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+body.wn-active input[type="file"]::file-selector-button:hover { background: var(--sh-input); }
+
+/* Número: setas mais discretas */
+body.wn-active input[type="number"]::-webkit-inner-spin-button { opacity: .5; }
+
+/* ── Calendário shadcn (admin-datepicker.js) ──────────────────────────── */
+.wn-dp {
+    position: fixed;
+    z-index: 170000;
+    width: 252px;
+    padding: 12px;
+    box-sizing: border-box;
+    background: var(--sh-bg, #fff);
+    color: var(--sh-fg, #09090b);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px -6px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06);
+    font-family: inherit;
+    font-size: 13px;
+}
+.wn-dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.wn-dp-title { font-size: 14px; font-weight: 500; text-transform: capitalize; }
+.wn-dp-nav {
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0;
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 6px;
+    background: var(--sh-bg, #fff);
+    color: var(--sh-fg, #09090b);
+    cursor: pointer;
+}
+.wn-dp-nav:hover { background: var(--sh-muted, #f4f4f5); }
+.wn-dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.wn-dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--sh-muted-fg, #71717a); }
+.wn-dp-day {
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.wn-dp-day:hover { background: var(--sh-muted, #f4f4f5); }
+.wn-dp-day.is-out { color: var(--sh-muted-fg, #71717a); opacity: .6; }
+.wn-dp-day.is-today { background: var(--sh-muted, #f4f4f5); font-weight: 600; }
+.wn-dp-day.is-selected,
+.wn-dp-day.is-selected:hover { background: var(--wn-accent, var(--sh-primary, #18181b)); color: #fff; opacity: 1; }
+.wn-dp-day:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
+.wn-dp-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sh-border, #e4e4e7); }
+.wn-dp-link {
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-fg, #09090b);
+    font: 500 13px inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+.wn-dp-link:hover { background: var(--sh-muted, #f4f4f5); }
+
+/* ── jQuery UI Datepicker (usado por vários temas/plugins) ────────────── */
+body.wn-active .ui-datepicker {
+    z-index: 170000 !important;
+    width: 252px !important;
+    padding: 12px !important;
+    box-sizing: border-box;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 24px -6px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06) !important;
+    font-size: 13px !important;
+}
+body.wn-active .ui-datepicker .ui-datepicker-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin-bottom: 8px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--sh-fg) !important;
+}
+body.wn-active .ui-datepicker .ui-datepicker-title { margin: 0 36px; font-size: 14px; font-weight: 500; line-height: 28px; text-transform: capitalize; color: var(--sh-fg) !important; }
+body.wn-active .ui-datepicker .ui-datepicker-title select { min-height: 28px !important; height: 28px !important; font-size: 13px !important; padding: 0 22px 0 6px !important; margin: 0 2px !important; }
+body.wn-active .ui-datepicker .ui-datepicker-prev,
+body.wn-active .ui-datepicker .ui-datepicker-next {
+    position: absolute !important;
+    top: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 6px !important;
+    background: var(--sh-bg) no-repeat center / 16px !important;
+    cursor: pointer;
+    overflow: hidden;
+    text-indent: -999px;
+}
+body.wn-active .ui-datepicker .ui-datepicker-prev { left: 0 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") !important; }
+body.wn-active .ui-datepicker .ui-datepicker-next { right: 0 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") !important; }
+body.wn-active .ui-datepicker .ui-datepicker-prev:hover,
+body.wn-active .ui-datepicker .ui-datepicker-next:hover { background-color: var(--sh-muted) !important; }
+body.wn-active .ui-datepicker .ui-datepicker-prev span,
+body.wn-active .ui-datepicker .ui-datepicker-next span,
+body.wn-active .ui-datepicker .ui-datepicker-prev:before,
+body.wn-active .ui-datepicker .ui-datepicker-next:before { display: none !important; }
+body.wn-active .ui-datepicker table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 2px; font-size: 13px; }
+body.wn-active .ui-datepicker th { padding: 0; height: 28px; font-size: 12px; font-weight: 400; color: var(--sh-muted-fg) !important; background: transparent !important; border: 0 !important; }
+body.wn-active .ui-datepicker td { padding: 0 !important; border: 0 !important; background: transparent !important; }
+body.wn-active .ui-datepicker td a,
+body.wn-active .ui-datepicker td span {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-fg) !important;
+    text-align: center;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+body.wn-active .ui-datepicker td a:hover { background: var(--sh-muted) !important; }
+body.wn-active .ui-datepicker .ui-datepicker-today a { background: var(--sh-muted) !important; font-weight: 600; }
+body.wn-active .ui-datepicker .ui-datepicker-current-day a,
+body.wn-active .ui-datepicker td a.ui-state-active { background: var(--wn-accent, var(--sh-primary)) !important; color: #fff !important; }
+body.wn-active .ui-datepicker .ui-datepicker-other-month a,
+body.wn-active .ui-datepicker .ui-datepicker-other-month span { color: var(--sh-muted-fg) !important; opacity: .6; }
+body.wn-active .ui-datepicker .ui-state-disabled span,
+body.wn-active .ui-datepicker .ui-state-disabled a { opacity: .3; }
+body.wn-active .ui-datepicker .ui-datepicker-buttonpane {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 0 !important;
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--sh-border) !important;
+    background: transparent !important;
+}
+body.wn-active .ui-datepicker .ui-datepicker-buttonpane button {
+    float: none !important;
+    height: 28px;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--sh-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500;
+    opacity: 1 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+body.wn-active .ui-datepicker .ui-datepicker-buttonpane button:hover { background: var(--sh-muted) !important; }
+body.wn-active .health-check-body { padding-bottom: 48px !important; }
+
+/* ── Gráfico do painel na página do WP Analytics ──────────────────────── */
+.wn-an-host { height: auto !important; max-height: none !important; }
+.wn-an-chart { --dx-accent: var(--wn-accent, #3858e9); width: 100%; }
+.wn-an-chart .dx-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px; font-size: 12px; color: var(--sh-muted-fg, #71717a); }
+.wn-an-chart .dx-legend i { display: inline-block; width: 10px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.wn-an-chart .dx-legend-views { background: var(--dx-accent); }
+.wn-an-chart .dx-legend-visitors { background: #a1a1aa; }
+.wn-an-chart .dx-svg { display: block; width: 100%; height: 240px; }
+.wn-an-chart .dx-grid-line { stroke: var(--sh-border, #e4e4e7); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-area { fill: var(--dx-accent); fill-opacity: .08; }
+.wn-an-chart .dx-line-views { fill: none; stroke: var(--dx-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-line-visitors { fill: none; stroke: #a1a1aa; stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.wn-an-chart .dx-axis text { font-size: 11px; fill: var(--sh-muted-fg, #71717a); }
+.wn-an-chart .dx-empty { margin: 24px 0; text-align: center; color: var(--sh-muted-fg, #71717a); }
+
+/* ── Gráfico de visitas: rótulos em HTML + hover (painel e Analytics) ─── */
+.dx-plot { position: relative; --dx-accent: var(--wn-accent, #3858e9); }
+.dx-plot .dx-svg { height: 200px !important; }
+.wn-an-chart .dx-plot .dx-svg { height: 240px !important; }
+.dx-xlabels { position: relative; height: 22px; margin-top: 6px; }
+.dx-xl {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--sh-muted-fg, #71717a);
+    white-space: nowrap;
+}
+.dx-xl.is-first { transform: none; }
+.dx-xl.is-last { transform: translateX(-100%); }
+.dx-hover { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.dx-hover.is-on { opacity: 1; }
+.dx-hover-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--sh-border, #e4e4e7); transform: translateX(-.5px); }
+.dx-dot {
+    position: absolute;
+    width: 10px; height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: var(--sh-bg, #fff);
+    border: 2px solid var(--dx-accent);
+    box-sizing: border-box;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .15);
+}
+.dx-dot-u { border-color: #a1a1aa; width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+.dx-tip {
+    position: absolute;
+    top: 8px;
+    margin-left: 12px;
+    min-width: 150px;
+    padding: 8px 10px;
+    background: var(--sh-bg, #fff);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px -6px rgb(0 0 0 / .15);
+    font-size: 12px;
+    color: var(--sh-fg, #09090b);
+    white-space: nowrap;
+}
+.dx-tip.is-left { margin-left: 0; transform: translateX(calc(-100% - 12px)); }
+.dx-tip-date { margin-bottom: 4px; font-weight: 600; }
+.dx-tip-row { display: flex; align-items: center; gap: 6px; color: var(--sh-muted-fg, #71717a); line-height: 1.7; }
+.dx-tip-row i { display: inline-block; width: 10px; height: 2px; }
+.dx-tip-row .dx-legend-views { background: var(--dx-accent); }
+.dx-tip-row .dx-legend-visitors { background: #a1a1aa; }
+.dx-tip-row b { margin-left: auto; padding-left: 12px; color: var(--sh-fg, #09090b); font-weight: 600; }
+
+/* Dropzone ativo: o campo de arquivo nativo fica oculto (é acionado pelo dropzone) */
+body.wn-active .wp-upload-form[data-wn-dropzone] input[type="file"] { display: none !important; }
+
+/* Abas movidas para o topo (ao lado do botão principal) */
+body.wn-active .wrap > .nav-tab-wrapper.wn-head-tabs {
+    float: right !important;
+    margin: 0 8px 0 0 !important;
+}
+
+/* ── Aparência → Menus ────────────────────────────────────────────────── */
+body.wn-active.nav-menus-php .manage-menus {
+    margin: 4px 0 20px !important;
+    padding: 12px 16px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    color: var(--sh-muted-fg);
+    font-size: 13px;
+}
+body.wn-active.nav-menus-php #nav-menu-meta h2,
+body.wn-active.nav-menus-php #menu-management-liquid h2 { font-size: 16px !important; font-weight: 600 !important; margin: 0 0 12px !important; }
+
+/* Coluna "Adicionar itens" (acordeão) */
+body.wn-active.nav-menus-php #side-sortables .accordion-container,
+body.wn-active.nav-menus-php #nav-menu-meta .accordion-container {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active.nav-menus-php .accordion-section { border: 0 !important; border-bottom: 1px solid var(--sh-border) !important; }
+body.wn-active.nav-menus-php .accordion-section:last-child { border-bottom: 0 !important; }
+body.wn-active.nav-menus-php .accordion-section-title,
+body.wn-active.nav-menus-php .accordion-section-title button {
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+body.wn-active.nav-menus-php .accordion-section-title:hover,
+body.wn-active.nav-menus-php .accordion-section-title button:hover { background: var(--sh-muted) !important; }
+body.wn-active.nav-menus-php .accordion-section.open .accordion-section-title { border-bottom: 1px solid var(--sh-border) !important; }
+body.wn-active.nav-menus-php .accordion-section-title:after { color: var(--sh-muted-fg) !important; }
+body.wn-active.nav-menus-php .accordion-section-content { background: var(--sh-bg) !important; padding: 12px 14px !important; }
+
+/* Abas internas (Mais recentes / Ver todos / Pesquisar) */
+body.wn-active.nav-menus-php .posttypediv .add-menu-item-tabs,
+body.wn-active.nav-menus-php .taxonomydiv .add-menu-item-tabs {
+    display: inline-flex;
+    gap: 2px;
+    margin: 0 0 10px !important;
+    padding: 3px !important;
+    border-radius: var(--sh-radius);
+    background: var(--sh-muted);
+}
+body.wn-active.nav-menus-php .add-menu-item-tabs li { margin: 0 !important; }
+body.wn-active.nav-menus-php .add-menu-item-tabs .nav-tab-link {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 6px;
+    background: transparent !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+body.wn-active.nav-menus-php .add-menu-item-tabs .tabs .nav-tab-link,
+body.wn-active.nav-menus-php .add-menu-item-tabs li.tabs .nav-tab-link { background: var(--sh-bg) !important; color: var(--sh-fg) !important; box-shadow: var(--sh-shadow-xs), 0 0 0 1px var(--sh-border) !important; }
+body.wn-active.nav-menus-php .tabs-panel {
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 8px !important;
+    background: var(--sh-bg) !important;
+    max-height: 220px;
+}
+body.wn-active.nav-menus-php .tabs-panel li { margin: 0 !important; padding: 4px 0; font-size: 13px; color: var(--sh-fg); }
+body.wn-active.nav-menus-php .tabs-panel label { display: flex; align-items: center; gap: 8px; }
+body.wn-active.nav-menus-php .button-controls {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    margin: 10px 0 0 !important;
+    padding: 0 !important;
+    clear: both;
+}
+body.wn-active.nav-menus-php .button-controls .list-controls { float: none !important; padding: 0 !important; font-size: 13px; }
+body.wn-active.nav-menus-php .button-controls .add-to-menu { float: none !important; }
+body.wn-active.nav-menus-php .button-controls .spinner { float: none; margin: 0 8px; }
+
+/* Estrutura do menu */
+body.wn-active.nav-menus-php .menu-edit {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active.nav-menus-php #nav-menu-header,
+body.wn-active.nav-menus-php #nav-menu-footer {
+    background: var(--sh-bg) !important;
+    padding: 12px 16px !important;
+    border-color: var(--sh-border) !important;
+}
+body.wn-active.nav-menus-php #nav-menu-header { border-bottom: 1px solid var(--sh-border) !important; }
+body.wn-active.nav-menus-php #nav-menu-footer { border-top: 1px solid var(--sh-border) !important; background: var(--sh-muted) !important; display: flex; align-items: center; justify-content: space-between; }
+body.wn-active.nav-menus-php #nav-menu-header .major-publishing-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 !important; }
+body.wn-active.nav-menus-php #nav-menu-header .menu-name-label { display: flex !important; align-items: center; gap: 10px; float: none !important; margin: 0 !important; font-size: 14px; font-weight: 500; }
+body.wn-active.nav-menus-php #nav-menu-header #menu-name { min-width: 240px; }
+body.wn-active.nav-menus-php .major-publishing-actions .publishing-action { float: none !important; margin-left: auto; }
+body.wn-active.nav-menus-php #post-body { padding: 16px !important; border: 0 !important; background: var(--sh-bg) !important; }
+body.wn-active.nav-menus-php #post-body .drag-instructions,
+body.wn-active.nav-menus-php #post-body .post-body-plain p { color: var(--sh-muted-fg); font-size: 13px; }
+body.wn-active.nav-menus-php .menu-settings {
+    margin-top: 16px !important;
+    padding-top: 16px !important;
+    border-top: 1px solid var(--sh-border) !important;
+}
+body.wn-active.nav-menus-php .menu-settings h3 { font-size: 15px !important; font-weight: 600 !important; margin: 0 0 8px !important; }
+body.wn-active.nav-menus-php .menu-settings-group { display: block !important; margin: 10px 0 !important; padding: 0 !important; border: 0; }
+body.wn-active.nav-menus-php .menu-settings-group::after { content: ""; display: block; clear: both; }
+body.wn-active.nav-menus-php .menu-settings-group-name { float: left !important; width: 150px !important; padding: 0 !important; margin: 0 !important; position: static !important; left: auto !important; color: var(--sh-muted-fg) !important; font-size: 13px !important; line-height: 22px; }
+body.wn-active.nav-menus-php .menu-settings-input { float: none !important; margin: 0 0 4px 160px !important; font-size: 13px; line-height: 22px; }
+body.wn-active.nav-menus-php .menu-settings-input label { display: flex; align-items: center; gap: 8px; }
+
+/* Itens do menu (arrastáveis) */
+body.wn-active.nav-menus-php .menu-item-handle {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px 0 14px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 8px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sh-fg);
+}
+body.wn-active.nav-menus-php .menu-item-handle:hover { border-color: var(--sh-ring) !important; }
+body.wn-active.nav-menus-php .menu-item-handle .item-title { flex: 1; padding: 0 !important; margin: 0 !important; line-height: 1.4; }
+body.wn-active.nav-menus-php .menu-item-handle .item-controls { position: static !important; display: flex; align-items: center; gap: 8px; color: var(--sh-muted-fg); font-size: 12px; font-weight: 400; }
+body.wn-active.nav-menus-php .menu-item-handle .item-type { padding: 2px 8px !important; border-radius: 999px; background: var(--sh-muted); color: var(--sh-muted-fg); font-size: 11px; }
+body.wn-active.nav-menus-php .menu-item-edit-active .menu-item-handle { border-radius: 8px 8px 0 0 !important; }
+body.wn-active.nav-menus-php .menu-item-settings {
+    width: auto !important;
+    max-width: 100%;
+    padding: 12px 14px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-top: 0 !important;
+    border-radius: 0 0 8px 8px !important;
+    background: var(--sh-bg) !important;
+    box-sizing: border-box;
+}
+body.wn-active.nav-menus-php .menu-item-settings .description { color: var(--sh-muted-fg); font-size: 13px; }
+body.wn-active.nav-menus-php .menu-item-actions .submitdelete { color: var(--sh-destructive) !important; }
+body.wn-active.nav-menus-php .sortable-placeholder { border: 1.5px dashed var(--sh-border) !important; border-radius: 8px; background: var(--sh-muted) !important; }
+body.wn-active.nav-menus-php .menu-item-bar .menu-item-handle .item-edit { border-radius: 6px; }
+
+/* Gerir localizações (tabela) */
+body.wn-active.nav-menus-php #menu-locations-wrap .widefat {
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 12px !important;
+    border-collapse: separate !important;
+    overflow: hidden;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active.nav-menus-php #menu-locations-wrap .widefat td,
+body.wn-active.nav-menus-php #menu-locations-wrap .widefat th { padding: 12px 16px !important; border-top: 1px solid var(--sh-border) !important; }
+body.wn-active.nav-menus-php #menu-locations-wrap .widefat thead th { border-top: 0 !important; background: var(--sh-bg) !important; font-weight: 500; color: var(--sh-muted-fg); }
+
+/* Temas: busca no topo, ao lado de "Adicionar tema" */
+body.wn-active.themes-php .wrap > .search-form.wn-head-search {
+    float: right !important;
+    display: inline-flex !important;
+    width: auto !important;
+    margin: 0 8px 0 0 !important;
+}
+body.wn-active.themes-php .wn-head-search .search-box { margin: 0 !important; }
+body.wn-active.themes-php .wn-head-search .wp-filter-search { width: 240px !important; height: 36px !important; }
+@media (max-width: 782px) {
+    body.wn-active.themes-php .wrap > .search-form.wn-head-search { float: none !important; display: flex !important; width: 100% !important; margin: 12px 0 0 !important; }
+    body.wn-active.themes-php .wn-head-search .search-box,
+    body.wn-active.themes-php .wn-head-search .wp-filter-search { width: 100% !important; }
+    body.wn-active .wrap > .nav-tab-wrapper.wn-head-tabs { float: none !important; margin: 12px 0 0 !important; }
+}
+
+body.wn-active.nav-menus-php .accordion-section-title { margin: 0 !important; padding: 12px 36px 12px 16px !important; position: relative; }
+body.wn-active.nav-menus-php .add-menu-item-tabs .nav-tab-link { white-space: nowrap; }
+body.wn-active.nav-menus-php .add-menu-item-tabs { flex-wrap: nowrap; max-width: 100%; }
+@media (max-width: 782px) {
+    body.wn-active.nav-menus-php .menu-settings-group-name { float: none !important; width: auto !important; display: block; margin-bottom: 4px; }
+    body.wn-active.nav-menus-php .menu-settings-input { margin-left: 0 !important; }
+}
+
+/* ── Menus: coluna "Adicionar itens" (redesenho) ──────────────────────── */
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title {
+    margin: 0 !important;
+    padding: 12px 40px 12px 16px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 20px !important;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title:after { right: 14px !important; top: 50% !important; margin-top: -10px !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-content { padding: 0 !important; resize: none !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-content .inside { margin: 0 !important; padding: 0 16px 14px !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section.open .accordion-section-title { border-bottom: 0 !important; }
+
+/* Abas internas: sublinhadas, ocupando a largura */
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs {
+    display: flex !important;
+    gap: 16px;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    border-bottom: 1px solid var(--sh-border);
+}
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs li { margin: 0 !important; padding: 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs .nav-tab-link {
+    display: inline-flex;
+    height: 32px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sh-muted-fg) !important;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent !important;
+}
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs .nav-tab-link:hover { color: var(--sh-fg) !important; }
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs li.tabs .nav-tab-link {
+    color: var(--sh-fg) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-bottom-color: var(--sh-fg) !important;
+}
+
+/* Lista sem moldura */
+body.wn-active.nav-menus-php #side-sortables .tabs-panel {
+    margin: 0 !important;
+    padding: 4px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    max-height: 200px;
+    resize: none !important;
+}
+body.wn-active.nav-menus-php #side-sortables .tabs-panel ul { margin: 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .tabs-panel li { padding: 3px 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .tabs-panel label { font-size: 13px; color: var(--sh-fg); }
+body.wn-active.nav-menus-php #side-sortables .quick-search { width: 100% !important; margin: 4px 0 8px !important; }
+body.wn-active.nav-menus-php #side-sortables .customlinkdiv p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px !important; }
+body.wn-active.nav-menus-php #side-sortables .customlinkdiv label { width: 72px; flex-shrink: 0; font-size: 13px; color: var(--sh-muted-fg); }
+body.wn-active.nav-menus-php #side-sortables .customlinkdiv input[type="text"] { flex: 1; width: auto !important; }
+
+/* Rodapé: selecionar todos + adicionar */
+body.wn-active.nav-menus-php #side-sortables .button-controls {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0 0 !important;
+    padding: 10px 0 0 !important;
+    border-top: 1px solid var(--sh-border);
+}
+body.wn-active.nav-menus-php #side-sortables .button-controls .list-controls { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--sh-muted-fg); }
+body.wn-active.nav-menus-php #side-sortables .button-controls .list-controls label { margin: 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .button-controls .add-to-menu { display: flex; align-items: center; margin-left: auto; }
+body.wn-active.nav-menus-php #side-sortables .button-controls .button {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    line-height: 30px !important;
+}
+body.wn-active.nav-menus-php #side-sortables .button-controls .button:disabled { opacity: .5 !important; }
+body.wn-active.nav-menus-php #side-sortables .button-controls { flex-wrap: wrap; }
+body.wn-active.nav-menus-php #side-sortables .button-controls .list-controls { min-width: 0; white-space: normal; line-height: 1.3; }
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs li { float: none !important; display: flex !important; align-items: stretch; }
+body.wn-active.nav-menus-php #side-sortables .add-menu-item-tabs li.tabs { box-shadow: inset 0 -2px 0 var(--sh-fg); }
+
+/* ── Temas: cartão "Adicionar tema" no estilo do dropzone novo ────────── */
+body.wn-active .theme-browser .theme.add-new-theme {
+    border: 1.5px dashed #d4d4d8 !important;
+    border-radius: 12px !important;
+    background: var(--sh-bg) !important;
+    box-shadow: none !important;
+    transition: border-color .15s ease, background .15s ease;
+}
+body.wn-active .theme-browser .theme.add-new-theme:hover {
+    border-color: var(--wn-accent, #3858e9) !important;
+    background: #fafafa !important;
+}
+body.wn-active .theme-browser .theme.add-new-theme a {
+    position: absolute;
+    inset: 0;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: transparent !important;
+    text-decoration: none;
+}
+body.wn-active .theme-browser .theme.add-new-theme a:focus { box-shadow: none !important; outline: none !important; }
+body.wn-active .theme-browser .theme.add-new-theme .theme-screenshot {
+    position: static !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: 50% !important;
+    background: var(--sh-bg) !important;
+    box-shadow: var(--sh-shadow-xs);
+    overflow: visible !important;
+}
+body.wn-active .theme-browser .theme.add-new-theme .theme-screenshot:after { display: none !important; }
+body.wn-active .theme-browser .theme.add-new-theme .theme-screenshot span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E") no-repeat center !important;
+}
+body.wn-active .theme-browser .theme.add-new-theme .theme-screenshot span:after { display: none !important; content: none !important; }
+body.wn-active .theme-browser .theme.add-new-theme .theme-name {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    text-align: center;
+}
+body.wn-active .theme-browser .theme.add-new-theme .theme-name:after {
+    content: "Envie um .zip ou procure no diretório";
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sh-muted-fg);
+}
+body.wn-active .theme-browser .theme.add-new-theme { position: relative; }
+body.wn-active .theme-browser .theme.add-new-theme:before {
+    content: "";
+    display: block;
+    padding-top: calc(66.66% + 50px); /* mesma altura dos cartões: imagem 3:2 + barra do nome */
+}
+body.wn-active .theme-browser .theme.add-new-theme a:after,
+body.wn-active .theme-browser .theme.add-new-theme a:before { display: none !important; content: none !important; border: 0 !important; }
+
+/* ── Endereço do post: linha alinhada e botão Editar redondo com lápis ─ */
+body.wn-active #titlediv #edit-slug-box:has(*) {
+    display: flex !important;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 28px;
+    font-size: 13px;
+    line-height: 28px;
+}
+body.wn-active #edit-slug-box strong { color: var(--sh-muted-fg); font-weight: 500; }
+body.wn-active #edit-slug-box #sample-permalink a { text-decoration: none; }
+body.wn-active #edit-slug-box #sample-permalink a:hover { text-decoration: underline; text-underline-offset: 2px; }
+body.wn-active #edit-slug-buttons { display: inline-flex; align-items: center; gap: 6px; margin: 0 !important; }
+body.wn-active #edit-slug-buttons .edit-slug.button {
+    width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    justify-content: center !important;
+    background: var(--sh-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") no-repeat center / 14px !important;
+}
+body.wn-active #edit-slug-buttons .edit-slug.button:hover { background-color: var(--sh-muted) !important; }
+body.wn-active #edit-slug-buttons .save.button,
+body.wn-active #edit-slug-buttons .cancel.button-link {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    line-height: 26px !important;
+}
+body.wn-active #edit-slug-box #new-post-slug { height: 28px !important; min-height: 28px !important; font-size: 13px !important; }
+
+/* Fundo cinza das páginas: abas e seletores que ficam direto no fundo ganham mais contraste */
+html.wp-toolbar { background: var(--sh-page) !important; }
+body.wn-active .wrap > .nav-tab-wrapper,
+body.wn-active .wrap > h2.nav-tab-wrapper,
+body.wn-active .wrap > nav.nav-tab-wrapper,
+body.wn-active .wp-editor-tabs { background: #e4e4e7 !important; }
+
+/* ── Seletor de horas shadcn (admin-datepicker.js) ────────────────────── */
+@media (pointer: fine) {
+    body.wn-active input[type="time"]:not([data-native-picker]):not([readonly]):not(:disabled) {
+        padding-right: 34px !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 10px center !important;
+        cursor: pointer;
+    }
+    body.wn-active input[type="time"]:not([data-native-picker]):not([readonly]):not(:disabled)::-webkit-calendar-picker-indicator { display: none; }
+}
+.wn-tp { width: 168px; }
+.wn-tp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wn-tp-col { display: flex; flex-direction: column; min-width: 0; }
+.wn-tp-label {
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--sh-muted-fg, #71717a);
+}
+.wn-tp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 216px;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    position: relative;
+}
+.wn-tp-opt {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-fg, #09090b);
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.wn-tp-opt:hover { background: var(--sh-muted, #f4f4f5); }
+.wn-tp-opt.is-selected,
+.wn-tp-opt.is-selected:hover { background: var(--wn-accent, var(--sh-primary, #18181b)); color: #fff; font-weight: 600; }
+.wn-tp-opt:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
+
+/* ── Busca das tabelas e filtros: mesmo estilo dos demais campos ──────── */
+body.wn-active p.search-box input[type="search"],
+body.wn-active .search-box input[type="search"],
+body.wn-active p.search-box input[type="text"],
+body.wn-active .search-box input[type="text"],
+body.wn-active .tablenav input[type="search"],
+body.wn-active .tablenav input[type="text"],
+body.wn-active .wp-filter .search-form input[type="search"],
+body.wn-active .wp-filter .search-form .wp-filter-search,
+body.wn-active .wp-filter-search {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 34px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+    outline: none !important;
+}
+body.wn-active p.search-box input[type="search"]:focus,
+body.wn-active .search-box input[type="search"]:focus,
+body.wn-active p.search-box input[type="text"]:focus,
+body.wn-active .search-box input[type="text"]:focus,
+body.wn-active .tablenav input[type="search"]:focus,
+body.wn-active .tablenav input[type="text"]:focus,
+body.wn-active .wp-filter .search-form input[type="search"]:focus,
+body.wn-active .wp-filter .search-form .wp-filter-search:focus,
+body.wn-active .wp-filter-search:focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
+
+/* Botão "Pesquisar": hover com texto legível (o legado trocava só o fundo) */
+body.wn-active p.search-box input[type="submit"]:hover,
+body.wn-active .search-box input[type="submit"]:hover,
+body.wn-active p.search-box .button:hover {
+    background: var(--sh-muted) !important;
+    border-color: var(--sh-border) !important;
+    color: var(--sh-fg) !important;
+    opacity: 1 !important;
+}
+
+/* ── Menus: títulos do acordeão (botão .accordion-trigger do WP) ──────── */
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title { padding: 0 !important; background: var(--sh-bg) !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger {
+    display: flex !important;
+    align-items: center;
+    width: 100%;
+    margin: 0 !important;
+    padding: 12px 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sh-fg) !important;
+    font: 500 14px/20px var(--wn-font, inherit) !important;
+    text-align: left;
+    cursor: pointer;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger:hover,
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title .accordion-trigger:focus { background: var(--sh-muted) !important; outline: none !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .accordion-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 !important;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .dashicons {
+    position: static !important;
+    width: 16px; height: 16px;
+    font-size: 16px !important;
+    color: var(--sh-muted-fg) !important;
+    transition: transform .15s ease;
+}
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger[aria-expanded="true"] .dashicons { transform: rotate(180deg); }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-title:after { display: none !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section.open { background: var(--sh-bg) !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-section-content { background: var(--sh-bg) !important; }
+
+/* Abas internas: anula borda/fundo do li.tabs do WP */
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li,
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li.tabs { box-shadow: inset 0 -2px 0 var(--sh-fg) !important; }
+body.wn-active.nav-menus-php #side-sortables ul.add-menu-item-tabs li .nav-tab-link { border-bottom: 0 !important; }
+body.wn-active.nav-menus-php #side-sortables .accordion-trigger .dashicons { line-height: 16px !important; margin: 0 !important; }
+
+/* ── Temas: "Detalhes do tema" em pílula e aviso de atualização como botão abaixo ─ */
+body.wn-active .theme-browser .theme .more-details {
+    top: calc(33% - 30px) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: auto !important;
+    transform: translateX(-50%);
+    height: 36px;
+    padding: 0 16px !important;
+    border: 1px solid var(--sh-border) !important;
+    border-radius: var(--sh-radius) !important;
+    background: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-shadow: none !important;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px -4px rgb(0 0 0 / .18) !important;
+}
+body.wn-active .theme-browser .theme .more-details:hover { background: var(--sh-muted) !important; }
+body.wn-active .theme-browser .theme .more-details:focus { outline: none !important; box-shadow: 0 0 0 3px rgb(161 161 170 / .35) !important; }
+
+body.wn-active .theme-browser .theme .update-message.notice {
+    top: calc(33% + 14px) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: auto !important;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: inline-flex !important;
+    align-items: center;
+    height: 32px;
+    margin: 0 !important;
+    padding: 0 14px 0 10px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--wn-accent, var(--sh-primary)) !important;
+    color: var(--wn-text-act, #fff) !important;
+    box-shadow: 0 6px 16px -4px rgb(0 0 0 / .22) !important;
+    white-space: nowrap;
+}
+body.wn-active .theme-browser .theme .update-message.notice p {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 0 !important; /* esconde "Nova versão disponível."; o botão leva o texto */
+    color: inherit !important;
+    line-height: 1 !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice p:before {
+    content: "\f463" !important;
+    font: normal 16px/1 dashicons !important;
+    color: inherit !important;
+    margin: 0 !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice .button-link {
+    position: static;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: inherit !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+/* Pílula inteira clicável */
+body.wn-active .theme-browser .theme .update-message.notice .button-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+body.wn-active .theme-browser .theme .update-message.notice:hover { filter: brightness(.94); }
+/* Aviso de erro/incompatível continua em texto (sem botão) */
+body.wn-active .theme-browser .theme .update-message.notice-error p { font-size: 12px !important; white-space: normal; }
+body.wn-active .theme-browser .theme .update-message.notice .button-link {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    min-height: 0 !important;
+    height: auto !important;
+    line-height: 1 !important;
+    cursor: pointer;
+}
+
+/* Centro real da imagem (3:2): margin-top em % usa a largura do cartão */
+body.wn-active .theme-browser .theme .more-details {
+    top: 0 !important;
+    margin-top: calc(33.33% - 18px) !important;
+}
+/* Com atualização: os dois botões centralizados juntos (36 + 8 + 32 = 76px) */
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details {
+    margin-top: calc(33.33% - 38px) !important;
+}
+body.wn-active .theme-browser .theme .update-message.notice {
+    top: 0 !important;
+    margin-top: calc(33.33% + 6px) !important;
+}
+
+/* Campos sem atributo type (o navegador trata como texto) */
+body.wn-active input:not([type]) {
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--sh-input) !important;
+    border-radius: var(--sh-radius) !important;
+    background-color: var(--sh-bg) !important;
+    color: var(--sh-fg) !important;
+    font-size: 14px !important;
+    line-height: 34px !important;
+    box-shadow: var(--sh-shadow-xs) !important;
+}
+body.wn-active input:not([type]):focus {
+    border-color: var(--sh-ring) !important;
+    box-shadow: 0 0 0 3px rgb(161 161 170 / 0.25) !important;
+    outline: none !important;
+}
+body.wn-active input:not([type]):disabled { opacity: .5 !important; cursor: not-allowed !important; background-color: var(--sh-muted) !important; }
+body.wn-active input:not([type])[readonly] { background-color: var(--sh-muted) !important; }
+
+/* Centro da imagem do card também na proporção 4:3 (WordPress usa 4:3 a partir de 1640px) */
+@media only screen and (min-width: 1640px) {
+    body.wn-active .theme-browser .theme .more-details { margin-top: calc(37.5% - 18px) !important; }
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(37.5% - 38px) !important; }
+    body.wn-active .theme-browser .theme .update-message.notice { margin-top: calc(37.5% + 6px) !important; }
+}
+/* Só desloca para cima quando o aviso de atualização está visível de fato */
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details { margin-top: calc(33.33% - 18px) !important; }
+body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(33.33% - 38px) !important; }
+@media only screen and (min-width: 1640px) {
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning) .more-details { margin-top: calc(37.5% - 18px) !important; }
+    body.wn-active .theme-browser .theme:has(.update-message.notice-warning:not(.hidden):not([hidden]):not([style*="none"])) .more-details { margin-top: calc(37.5% - 38px) !important; }
+}
+/* Card de Adicionar temas: o texto "Detalhes e pré-visualização" é maior, mantém numa linha */
+body.wn-active .theme-browser .theme span.more-details { display: inline-flex; align-items: center; }
+
+/* ── Temas: grade com cards da mesma altura (o card "Adicionar tema" acompanha) ─ */
+body.wn-active.themes-php .theme-browser .themes {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+    padding: 0 !important;
+}
+body.wn-active.themes-php .theme-browser .themes::before,
+body.wn-active.themes-php .theme-browser .themes::after { display: none !important; }
+body.wn-active.themes-php .theme-browser .theme {
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+body.wn-active.themes-php .theme-browser .theme.add-new-theme:before { display: none !important; }
+body.wn-active.themes-php .theme-browser .theme.add-new-theme { min-height: 260px; }

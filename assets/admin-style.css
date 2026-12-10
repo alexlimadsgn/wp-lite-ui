@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Soul UI — Gerir Acessos (estilo shadcn)
+   ========================================================================== */
+.ga-wrap { max-width: 960px; }
+
+.ga-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 8px 0 20px;
+}
+.ga-wrap .ga-head h1 { margin: 0; padding: 0; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.ga-head-sub { margin: 4px 0 0; color: var(--sh-muted-fg, #71717a); font-size: 14px; }
+.ga-save-btn { flex-shrink: 0; }
+.ga-save-btn.is-loading { opacity: .6; pointer-events: none; }
+
+.ga-container { display: flex; flex-direction: column; gap: 16px; }
+
+.ga-card {
+    background: var(--sh-bg, #fff);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--sh-shadow-xs, 0 1px 2px rgb(0 0 0 / .04));
+}
+
+.ga-label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: var(--sh-fg, #09090b); }
+.ga-user-field { display: flex; gap: 8px; }
+.ga-user-field select { flex: 1; min-width: 0; max-width: none; }
+
+/* Toolbar */
+.ga-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.ga-toolbar-left { display: flex; align-items: center; gap: 8px; }
+.ga-toolbar-right { display: flex; gap: 4px; flex-wrap: wrap; }
+.ga-section-title { font-size: 16px; font-weight: 600; color: var(--sh-fg, #09090b); }
+.ga-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--sh-muted, #f4f4f5);
+    color: var(--sh-muted-fg, #71717a);
+    font-size: 12px;
+    font-weight: 500;
+}
+body .ga-wrap .button.ga-btn-ghost {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sh-muted-fg, #71717a) !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+}
+body .ga-wrap .button.ga-btn-ghost:hover { background: var(--sh-muted, #f4f4f5) !important; color: var(--sh-fg, #09090b) !important; }
+
+/* Groups */
+.ga-groups {
+    background: var(--sh-bg, #fff);
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--sh-shadow-xs, 0 1px 2px rgb(0 0 0 / .04));
+}
+.ga-group + .ga-group { border-top: 1px solid var(--sh-border, #e4e4e7); }
+
+.ga-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px 12px 10px;
+    cursor: pointer;
+    user-select: none;
+}
+.ga-group-header:hover { background: color-mix(in srgb, var(--sh-muted, #f4f4f5) 60%, transparent); }
+
+.ga-toggle-btn, .ga-toggle-spacer {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+}
+.ga-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sh-muted-fg, #71717a);
+    cursor: pointer;
+}
+.ga-toggle-btn:hover { background: var(--sh-muted, #f4f4f5); color: var(--sh-fg, #09090b); }
+.ga-toggle-icon { transition: transform .15s ease; }
+.ga-group--open .ga-toggle-icon { transform: rotate(90deg); }
+
+.ga-parent-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--sh-border, #e4e4e7);
+    border-radius: 8px;
+    color: var(--sh-muted-fg, #71717a);
+}
+.ga-parent-icon .dashicons { font-size: 16px; width: 16px; height: 16px; }
+.ga-parent-icon img { opacity: .6; }
+
+.ga-parent-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ga-parent-title { font-size: 14px; font-weight: 500; color: var(--sh-fg, #09090b); }
+.ga-submenu-count { font-size: 12px; color: var(--sh-muted-fg, #71717a); }
+
+/* Switch */
+.ga-switch { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; cursor: pointer; }
+.ga-switch input {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer;
+    z-index: 1;
+}
+.ga-switch-track {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--sh-input, #e4e4e7);
+    transition: background .15s ease;
+}
+.ga-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .2);
+    transition: transform .15s ease;
+}
+.ga-switch input:checked + .ga-switch-track { background: var(--wn-accent, var(--sh-primary, #18181b)); }
+.ga-switch input:checked + .ga-switch-track .ga-switch-thumb { transform: translateX(16px); }
+.ga-switch input:focus-visible + .ga-switch-track { outline: 2px solid var(--sh-ring, #a1a1aa); outline-offset: 2px; }
+
+/* Children */
+.ga-group-children {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 4px 12px;
+    padding: 4px 16px 14px 80px;
+}
+.ga-group--open .ga-group-children { display: grid; }
+.ga-child-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--sh-fg, #09090b);
+    cursor: pointer;
+}
+.ga-child-label:hover { background: var(--sh-muted, #f4f4f5); }
+.ga-child-label input { margin: 0 !important; flex-shrink: 0; }
+.ga-group:not(:has(.ga-parent-check:checked)) .ga-child-label { color: var(--sh-muted-fg, #71717a); }
+
+.ga-loading .ga-groups { opacity: .6; pointer-events: none; }
+
+.ga-message:not([hidden]) {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--sh-border, #e4e4e7);
+    font-size: 13px;
+}
+.ga-message.error { color: var(--sh-destructive, #dc2626); }
+
+/* Empty state */
+.ga-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--sh-muted-fg, #71717a);
+}
+.ga-empty-state .dashicons { font-size: 28px; width: 28px; height: 28px; }
+.ga-empty-state p { margin: 0; font-size: 14px; }
+
+@media (max-width: 782px) {
+    .ga-head { flex-direction: column; align-items: stretch; }
+    .ga-head .ga-save-btn { width: 100%; justify-content: center; }
+    .ga-user-field { flex-direction: column; }
+    .ga-group-children { padding-left: 16px; grid-template-columns: 1fr; }
+    .ga-submenu-count { display: none; }
+}
+   Acessibilidade / Focus Rings
+   Remover borda de foco (box-shadow/outline) ao clicar com o mouse 
+   em locais que não sejam inputs.
+   ============================================================ */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+summary:focus:not(:focus-visible),
+tr:focus:not(:focus-visible),
+th:focus:not(:focus-visible),
+td:focus:not(:focus-visible),
+div:focus:not(:focus-visible),
+span:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+}
