@@ -1839,10 +1839,18 @@ html.wn-le-resizing * {
 
 /* ── Separador Style ─────────────────────────────────────────────────── */
 
+/* O separador rola sozinho (o rodapé com Cancelar/Salvar fica fixo). */
+#wn-le-ui #wn-le-pane-style {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -16px;
+}
+
 #wn-le-ui #wn-le-style {
     display: flex;
     flex-direction: column;
-    margin: 0 -16px;
+    padding-bottom: 8px;
 }
 
 #wn-le-ui .wn-le-scope {
