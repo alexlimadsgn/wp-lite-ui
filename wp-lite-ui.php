@@ -3,7 +3,7 @@
  * Plugin Name:       WP Lite UI
  * Plugin URI:        https://alexlimadsgn.framer.ai/
  * Description:       Versão leve do Soul UI: interface moderna e minimalista para o painel do WordPress, com controle de acessos, editor de código (Monaco) e editor ao vivo de páginas no front-end. Sem Cookie Consent, Modo de Manutenção ou Analytics.
- * Version:           2.7.0
+ * Version:           2.8.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Alex Lima
@@ -18,7 +18,7 @@ defined('ABSPATH') || exit;
 if (!defined('WP_ADMIN_UI_DIR')) {
     define('WP_ADMIN_UI_DIR', plugin_dir_path(__FILE__));
     define('WP_ADMIN_UI_URL', plugin_dir_url(__FILE__));
-    define('WP_ADMIN_UI_VERSION', '2.7.0');
+    define('WP_ADMIN_UI_VERSION', '2.8.0');
     define('WP_ADMIN_UI_BASENAME', plugin_basename(__FILE__));
 
     // Versão dos CSS/JS nas URLs (?ver=): muda sempre que um arquivo do plugin muda,
