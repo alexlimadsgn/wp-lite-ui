@@ -213,7 +213,9 @@ class WP_Admin_UI_Live_Editor {
         }
 
         $path     = self::current_page_path();
-        $patches  = self::get_patches($path);
+        $qid      = is_singular() ? (int) get_queried_object_id() : 0;
+        $patches  = self::page_patches($path, $qid);
+        $tpl_type = self::template_type_for($qid);
         $can_edit = self::user_can_edit();
 
         if (!$patches && !$can_edit) {
@@ -283,6 +285,12 @@ class WP_Admin_UI_Live_Editor {
             'canCss'    => current_user_can('edit_css'),
             'cssRules'  => (object) self::css_rules(),
             'patches'  => array_map([__CLASS__, 'patch_for_editor'], $patches),
+            // Single de um CPT/post: permite gravar edições para todos os singles do tipo.
+            'template' => ($tpl_type !== '' && self::can_edit_template($tpl_type)) ? [
+                'type'  => $tpl_type,
+                'label' => (string) get_post_type_object($tpl_type)->labels->singular_name,
+                'title' => (string) get_the_title($qid),
+            ] : null,
             'strings'  => [
                 'edit'        => 'Editar página',
                 'exit'        => 'Sair do modo de edição',
@@ -309,6 +317,9 @@ class WP_Admin_UI_Live_Editor {
             'tag'      => (string) $row->tag,
             'html'     => (string) $row->html,
             'h'        => (string) $row->original_hash,
+            // Modelo: só aplica se o HTML original do elemento for idêntico
+            // (protege singles onde o bloco contém dados próprios do post).
+            's'        => (isset($row->scope) && $row->scope === 'type') ? 1 : 0,
         ];
     }
 
@@ -320,12 +331,75 @@ class WP_Admin_UI_Live_Editor {
             'html'          => (string) $row->html,
             'original_hash' => (string) $row->original_hash,
             'updated_at'    => (string) $row->updated_at,
+            'scope'         => isset($row->scope) ? (string) $row->scope : 'page',
         ];
     }
 
     /* ---------------------------------------------------------------------
      * Consulta e cache
      * ------------------------------------------------------------------ */
+
+    /* ---------------------------------------------------------------------
+     * Edições de modelo (todos os singles de um tipo de post)
+     * ------------------------------------------------------------------ */
+
+    const TEMPLATE_PREFIX = '@single:';
+
+    /** Tipo de post cujo single pode ter edições de modelo (páginas ficam de fora: cada uma é única). */
+    private static function template_type_for(int $post_id): string {
+        if ($post_id <= 0) {
+            return '';
+        }
+        $type = get_post_type($post_id);
+        if (!$type || $type === 'page' || $type === 'attachment') {
+            return '';
+        }
+        $obj = get_post_type_object($type);
+        if (!$obj || !$obj->public) {
+            return '';
+        }
+        return (string) apply_filters('wn_live_editor_template_type', $type, $post_id);
+    }
+
+    private static function template_path(string $type): string {
+        return self::TEMPLATE_PREFIX . $type;
+    }
+
+    private static function is_template_path(string $path): bool {
+        return strpos($path, self::TEMPLATE_PREFIX) === 0;
+    }
+
+    /** Editar o modelo afeta posts de outros autores: exige edit_others_posts do tipo. */
+    private static function can_edit_template(string $type): bool {
+        $obj = get_post_type_object($type);
+        if (!$obj) {
+            return false;
+        }
+        $cap = self::capability();
+        if ($cap !== '' && !current_user_can($cap)) {
+            return false;
+        }
+        return current_user_can($obj->cap->edit_others_posts);
+    }
+
+    /** Edições de modelo primeiro (o HTML original do single), depois as da página. */
+    private static function page_patches(string $path, int $post_id): array {
+        $type = self::template_type_for($post_id);
+        $rows = [];
+        if ($type !== '') {
+            foreach (self::get_patches(self::template_path($type)) as $row) {
+                $row        = clone $row;
+                $row->scope = 'type';
+                $rows[]     = $row;
+            }
+        }
+        foreach (self::get_patches($path) as $row) {
+            $row        = clone $row;
+            $row->scope = 'page';
+            $rows[]     = $row;
+        }
+        return $rows;
+    }
 
     public static function get_patches(string $path): array {
         if (!self::table_exists()) {
@@ -481,8 +555,42 @@ class WP_Admin_UI_Live_Editor {
 
         $table         = self::table();
         $path          = $page['path'];
-        $page_hash     = self::page_hash($path);
         $selector_hash = md5($selector);
+
+        // Âmbito: só esta página ou todos os singles do mesmo tipo de post.
+        $scope = isset($_POST['scope']) && $_POST['scope'] === 'type' ? 'type' : 'page';
+        $page_path_for_other = '';
+        if ($scope === 'type') {
+            $type = self::template_type_for((int) $page['post_id']);
+            if ($type === '') {
+                wp_send_json_error(['message' => 'Esta página não é um single de um tipo de conteúdo.'], 400);
+            }
+            if (!self::can_edit_template($type)) {
+                wp_send_json_error(['message' => 'Sem permissão para editar o modelo deste tipo de conteúdo.'], 403);
+            }
+            $page_path_for_other = $path;
+            $path                = self::template_path($type);
+            $page['post_id']     = 0;
+        }
+        $page_hash = self::page_hash($path);
+
+        // Ao passar uma edição desta página para o modelo, a edição da página é
+        // substituída; o HTML original dela continua a ser a referência.
+        // (O inverso não apaga o modelo: a edição da página sobrepõe-se só aqui.)
+        if ($page_path_for_other !== '') {
+            $other = $wpdb->get_row($wpdb->prepare(
+                "SELECT id, original_hash FROM $table WHERE page_hash = %s AND selector_hash = %s",
+                self::page_hash($page_path_for_other),
+                $selector_hash
+            ));
+            if ($other) {
+                if ((string) $other->original_hash !== '') {
+                    $original_hash = (string) $other->original_hash;
+                }
+                $wpdb->delete($table, ['id' => (int) $other->id], ['%d']);
+                wp_cache_delete('patches_' . self::page_hash($page_path_for_other), 'wn_live_editor');
+            }
+        }
 
         $existing = $wpdb->get_row($wpdb->prepare(
             "SELECT id, original_hash FROM $table WHERE page_hash = %s AND selector_hash = %s",
@@ -567,6 +675,7 @@ class WP_Admin_UI_Live_Editor {
                 'html'          => $html,
                 'original_hash' => $saved_original,
                 'updated_at'    => $now,
+                'scope'         => $scope,
             ],
             'deleted_descendants' => count($descendant_ids),
         ]);
@@ -602,7 +711,14 @@ class WP_Admin_UI_Live_Editor {
             'post_id' => (int) $row->post_id,
         ];
 
-        if (!self::check_caps($page)) {
+        if (self::is_template_path($page['path'])) {
+            $page['url'] = home_url('/');
+            $allowed     = self::can_edit_template(substr($page['path'], strlen(self::TEMPLATE_PREFIX)));
+        } else {
+            $allowed = self::check_caps($page);
+        }
+
+        if (!$allowed) {
             wp_send_json_error(['message' => 'Sem permissão para reverter esta edição.'], 403);
         }
 
@@ -1225,7 +1341,7 @@ class WP_Admin_UI_Live_Editor {
         }
 
         wp_send_json_success([
-            'patches' => array_map([__CLASS__, 'patch_for_editor'], self::get_patches($page['path'])),
+            'patches' => array_map([__CLASS__, 'patch_for_editor'], self::page_patches($page['path'], (int) $page['post_id'])),
         ]);
     }
 

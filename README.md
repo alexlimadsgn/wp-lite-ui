@@ -63,6 +63,15 @@ Quando o elemento pertence a um post (inclui CPTs), o painel mostra **Dados do p
 - Criar exige `create_posts` do tipo (publicar exige `publish_posts`); remover exige `delete_post`.
 5. Para desfazer uma edição guardada, abra o mesmo elemento e use **Reverter edição**.
 
+### Edições de modelo (todos os singles de um tipo)
+
+Num single de um post ou CPT (ex.: `single-produto`), o painel mostra **Aplicar a: Só esta página / Todos os singles de Produto**. A segunda opção guarda a edição para o tipo de conteúdo e aplica-a em todos os singles desse tipo — útil para textos fixos do template (títulos de secção, rótulos, textos de botões).
+
+- Proteção: a edição só substitui o elemento onde o HTML original for **idêntico** ao do single onde foi feita. Se o bloco tiver dados próprios do post (nome, preço, campos), nos outros singles fica intacto.
+- A opção fica desativada quando o bloco contém o título, o resumo ou a imagem destacada do post.
+- Uma edição "Só esta página" sobrepõe-se à do modelo apenas nessa página; reverter a edição do modelo afeta todos os singles.
+- Exige `edit_others_posts` do tipo de conteúdo. Páginas (`page`) ficam de fora: cada uma é única.
+
 ### Separador Style (CSS visual)
 
 - Mostra as propriedades CSS do elemento como num editor de design: Layout (W/H com Auto/Fixed/Fill/Fit, mín./máx., posição, clip, display, z-index), Flex/Grid (direção, grelha de alinhamento 3×3, gap, wrap, colunas), Espaçamento, Radius, Blending, Tipografia, Fill, Outline, Border, Shadow, Inner shadow e Filters.

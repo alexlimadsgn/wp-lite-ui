@@ -547,6 +547,60 @@
     color: var(--wn-le-muted);
 }
 
+/* Âmbito da edição: só esta página / todos os singles do tipo */
+#wn-le-ui .wn-le-scope {
+    margin: 10px 0 0;
+    padding: 9px 10px;
+    border: 1px solid var(--wn-le-line);
+    border-radius: 10px;
+    background: var(--wn-le-panel-soft);
+}
+#wn-le-ui .wn-le-scope[hidden] { display: none; }
+#wn-le-ui .wn-le-scope-label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--wn-le-muted);
+}
+#wn-le-ui .wn-le-scope-seg {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--wn-le-line);
+}
+#wn-le-ui .wn-le-scope-opt {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--wn-le-ink);
+    cursor: pointer;
+}
+#wn-le-ui .wn-le-scope-opt.is-active {
+    background: var(--wn-le-panel);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+    font-weight: 600;
+    color: var(--wn-le-blue-strong);
+}
+#wn-le-ui .wn-le-scope-opt:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+#wn-le-ui .wn-le-scope-note {
+    margin: 7px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--wn-le-muted);
+}
+#wn-le-ui.is-style-tab .wn-le-scope { display: none; }
+
 #wn-le-ui .wn-le-panel-foot {
     display: flex;
     align-items: center;

@@ -37,6 +37,13 @@
             }
         }
 
+        // Edição de modelo (todos os singles): só substitui um elemento cujo HTML
+        // original seja idêntico ao do single onde foi feita. Se for diferente,
+        // o bloco contém dados próprios deste post e fica intacto.
+        if (patch.s) {
+            return el && patch.h && hash(el.outerHTML) === patch.h ? el : null;
+        }
+
         if (el) {
             return el;
         }

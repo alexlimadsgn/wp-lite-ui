@@ -214,12 +214,105 @@
     }
 
     function findPatchBySelector(selector) {
+        // Uma edição desta página sobrepõe-se à do modelo para o mesmo elemento.
+        var found = null;
         for (var i = 0; i < CFG.patches.length; i++) {
             if (CFG.patches[i].selector === selector) {
-                return CFG.patches[i];
+                if ((CFG.patches[i].scope || 'page') === 'page') {
+                    return CFG.patches[i];
+                }
+                found = found || CFG.patches[i];
             }
         }
-        return null;
+        return found;
+    }
+
+    /* ── Âmbito: só esta página ou todos os singles do tipo ─────────── */
+
+    /** Motivo para não permitir aplicar ao modelo (o bloco contém dados do próprio post). */
+    function templateUnsafeReason(node) {
+        if (!node || node.nodeType !== 1) {
+            return '';
+        }
+        var bound = '[data-wn-field]';
+        for (var i = 0; i < AUTO_FIELDS.length; i++) {
+            bound += ', ' + AUTO_FIELDS[i][1];
+        }
+        try {
+            if (node.matches(bound) || node.querySelector(bound)) {
+                return 'Este bloco contém o título, o resumo ou a imagem do post, que mudam em cada single.';
+            }
+        } catch (e) { /* seletor inválido: ignora */ }
+
+        var title = CFG.template && CFG.template.title ? CFG.template.title.trim() : '';
+        if (title.length > 3 && (node.textContent || '').indexOf(title) !== -1) {
+            return 'Este bloco contém o título deste post («' + title + '»), que muda em cada single.';
+        }
+        return '';
+    }
+
+    function renderSaveScope() {
+        var box = ui.scope;
+        if (!box) {
+            return;
+        }
+        box.innerHTML = '';
+        var tpl = CFG.template;
+        if (!tpl || !state.selected || (state.postBinding && state.postBinding.field) || (state.list && state.list.el === state.selected)) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+
+        var reason = templateUnsafeReason(state.currentEl || state.selected);
+        if (reason && state.scope === 'type' && state.scopeOrig !== 'type') {
+            state.scope = 'page';
+        }
+
+        var label = document.createElement('span');
+        label.className = 'wn-le-scope-label';
+        label.textContent = 'Aplicar a';
+        box.appendChild(label);
+
+        var seg = document.createElement('div');
+        seg.className = 'wn-le-scope-seg';
+        seg.setAttribute('role', 'radiogroup');
+        [['page', 'Só esta página'], ['type', 'Todos os singles de ' + tpl.label]].forEach(function (opt) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'wn-le-scope-opt' + (state.scope === opt[0] ? ' is-active' : '');
+            b.setAttribute('role', 'radio');
+            b.setAttribute('aria-checked', state.scope === opt[0] ? 'true' : 'false');
+            b.textContent = opt[1];
+            if (opt[0] === 'type' && reason) {
+                b.disabled = true;
+                b.title = reason;
+            }
+            b.addEventListener('click', function () {
+                if (state.scope === opt[0]) {
+                    return;
+                }
+                state.scope = opt[0];
+                renderSaveScope();
+                markDirty(ui.code.value !== state.originalHTML || state.scope !== state.scopeOrig || Object.keys(state.postChanges || {}).length > 0);
+            });
+            seg.appendChild(b);
+        });
+        box.appendChild(seg);
+
+        var note = document.createElement('p');
+        note.className = 'wn-le-scope-note';
+        if (reason) {
+            note.textContent = reason + ' Edite só esta página, ou selecione um bloco mais pequeno com texto fixo.';
+        } else if (state.scope === 'type') {
+            note.textContent = 'Aplica-se a todos os singles de ' + tpl.label + ' onde este bloco seja igual ao original. Onde o bloco for diferente (tem dados próprios), fica como está.';
+        } else if (state.currentPatch && state.currentPatch.scope === 'type') {
+            note.textContent = 'Este bloco tem uma edição do modelo. Guardar aqui cria uma versão só para esta página.';
+        } else {
+            note.textContent = '';
+        }
+        note.hidden = !note.textContent;
+        box.appendChild(note);
     }
 
     /* ── UI ─────────────────────────────────────────────────────────── */
@@ -280,6 +373,7 @@
                         '<div id="wn-le-monaco" class="wn-le-monaco" hidden></div>' +
                         '<textarea id="wn-le-code" aria-label="HTML do elemento" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>' +
                     '</div>' +
+                    '<div id="wn-le-scope" class="wn-le-scope" hidden></div>' +
                     '<p class="wn-le-help">As alterações são guardadas para esta página e aplicadas a todos os visitantes. Scripts, iframes e atributos de evento são removidos por segurança.</p>' +
                 '</div>' +
                 '<footer class="wn-le-panel-foot">' +
@@ -306,6 +400,7 @@
         ui.count    = document.getElementById('wn-le-count');
         ui.exit     = document.getElementById('wn-le-exit');
         ui.panel    = document.getElementById('wn-le-panel');
+        ui.scope    = document.getElementById('wn-le-scope');
         ui.close    = document.getElementById('wn-le-close');
         ui.crumb    = document.getElementById('wn-le-crumb');
         ui.status   = document.getElementById('wn-le-status');
@@ -538,6 +633,9 @@
         state.postChanges = {};
         state.postOrig = new Map();
         resetStyleState();
+        state.scope = state.currentPatch && state.currentPatch.scope === 'type' ? 'type' : 'page';
+        state.scopeOrig = state.scope;
+        renderSaveScope();
 
         markDirty(false);
         showOverlay(ui.selected, el);
@@ -751,7 +849,7 @@
     }
 
     function markDirty(dirty) {
-        state.dirty = !!dirty || styleDirty();
+        state.dirty = !!dirty || styleDirty() || (!!CFG.template && !!state.selector && state.scope !== state.scopeOrig);
         ui.save.disabled = !state.dirty || state.saving;
         ui.save.textContent = state.saving ? (S.saving || 'Salvando...') : (S.save || 'Salvar');
 
@@ -4513,7 +4611,7 @@
             return;
         }
 
-        var needPatch = !!state.selector && ui.code.value !== state.originalHTML;
+        var needPatch = !!state.selector && (ui.code.value !== state.originalHTML || (!!CFG.template && state.scope !== state.scopeOrig));
         var needPost = !!state.postBinding && Object.keys(state.postChanges).length > 0;
         var needOrder = !!state.pendingOrder;
         var needCss = styleDirty();
@@ -4575,10 +4673,25 @@
             selector: state.selector,
             tag: state.currentEl ? state.currentEl.tagName.toLowerCase() : '',
             html: ui.code.value,
-            original_hash: state.originalHash
+            original_hash: state.originalHash,
+            scope: CFG.template ? state.scope : 'page'
         }).then(function (data) {
             var patch = data.patch;
+            patch.scope = patch.scope || 'page';
             var previousId = state.currentPatch ? state.currentPatch.id : null;
+
+            if (state.currentPatch && (state.currentPatch.scope || 'page') !== patch.scope) {
+                // Página → modelo: o servidor apagou a edição da página.
+                // Modelo → página: a edição do modelo continua; esta sobrepõe-se.
+                if (patch.scope === 'type') {
+                    var gone = findPatchById(previousId);
+                    if (gone) {
+                        CFG.patches.splice(CFG.patches.indexOf(gone), 1);
+                    }
+                }
+                previousId = null;
+            }
+            state.scopeOrig = patch.scope;
 
             state.currentPatch = patch;
 
@@ -4609,6 +4722,7 @@
 
             ui.revert.hidden = false;
             renderPatchCount();
+            renderSaveScope();
         });
     }
 
