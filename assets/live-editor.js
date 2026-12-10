@@ -2025,6 +2025,9 @@
         if (['UL', 'OL', 'TABLE', 'SVG', 'svg', 'VIDEO', 'SELECT', 'FORM', 'INPUT', 'TEXTAREA'].indexOf(el.tagName) === -1 && isTextual(el)) {
             return 'text';
         }
+        if (isRichBlock(el)) {
+            return 'richtext';
+        }
         return 'container';
     }
 
@@ -2108,6 +2111,511 @@
     }
 
     /** Campo de texto com negrito/itálico, que mantém as tags inline do elemento. */
+    /* ── Editor de texto rico (textos longos e blocos com parágrafos) ── */
+
+    var BLOCK_TEXT_TAGS = ['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR'];
+    var RICH_ALLOWED = { STRONG: 1, EM: 1, U: 1, S: 1, A: 1, BR: 1, P: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, CODE: 1, SUB: 1, SUP: 1, MARK: 1, SMALL: 1, HR: 1 };
+    var RICH_RENAME = { B: 'STRONG', I: 'EM', STRIKE: 'S', DEL: 'S', H1: 'H2' };
+
+    /** Bloco com parágrafos/títulos/listas (e só texto formatado lá dentro). */
+    function isRichBlock(el) {
+        if (['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'A', 'BUTTON', 'SPAN', 'LABEL', 'UL', 'OL', 'TABLE', 'FORM', 'SELECT', 'TEXTAREA'].indexOf(el.tagName.toUpperCase()) !== -1) {
+            return false;
+        }
+        if (!/\S/.test(el.textContent || '')) {
+            return false;
+        }
+        var hasBlock = false;
+        var all = el.getElementsByTagName('*');
+        for (var i = 0; i < all.length; i++) {
+            var tag = all[i].tagName.toUpperCase();
+            if (BLOCK_TEXT_TAGS.indexOf(tag) !== -1) {
+                hasBlock = true;
+            } else if (INLINE_TAGS.indexOf(tag) === -1) {
+                return false;
+            }
+        }
+        return hasBlock;
+    }
+
+    function isLongText(el) {
+        var text = (el.textContent || '').trim();
+        return text.length > 220 || !!el.querySelector('br');
+    }
+
+    /**
+     * Limpa o HTML produzido pelo contenteditable: só tags de texto, sem
+     * estilos inline nem classes; <b>/<i> passam a <strong>/<em>; <div>s
+     * viram parágrafos (modo blocos) ou quebras de linha (modo inline).
+     */
+    function cleanRichHTML(html, blocks) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = html;
+
+        function walk(parent) {
+            var nodes = Array.prototype.slice.call(parent.childNodes);
+            nodes.forEach(function (node) {
+                if (node.nodeType === 8) {
+                    node.remove();
+                    return;
+                }
+                if (node.nodeType !== 1) {
+                    return;
+                }
+                if (/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|EMBED|NOSCRIPT|META|LINK|TITLE|SVG|IMG|VIDEO|AUDIO|CANVAS|INPUT|BUTTON|SELECT|TEXTAREA)$/i.test(node.tagName)) {
+                    node.remove();
+                    return;
+                }
+                walk(node);
+
+                var tag = node.tagName.toUpperCase();
+                if (tag === 'DIV') {
+                    tag = blocks ? 'P' : '';
+                    if (!blocks) {
+                        if (node.previousSibling) {
+                            node.parentNode.insertBefore(document.createElement('br'), node);
+                        }
+                        unwrap(node);
+                        return;
+                    }
+                }
+                tag = RICH_RENAME[tag] || tag;
+                if (!blocks && BLOCK_TEXT_TAGS.indexOf(tag) !== -1 && tag !== 'HR') {
+                    if (node.previousSibling) {
+                        node.parentNode.insertBefore(document.createElement('br'), node);
+                    }
+                    unwrap(node);
+                    return;
+                }
+                if (!RICH_ALLOWED[tag]) {
+                    unwrap(node);
+                    return;
+                }
+
+                var target = node;
+                if (tag !== node.tagName.toUpperCase()) {
+                    target = document.createElement(tag.toLowerCase());
+                    while (node.firstChild) {
+                        target.appendChild(node.firstChild);
+                    }
+                    node.parentNode.replaceChild(target, node);
+                }
+                for (var i = target.attributes.length - 1; i >= 0; i--) {
+                    var name = target.attributes[i].name;
+                    var keep = tag === 'A' && (name === 'href' || name === 'target' || name === 'rel' || name === 'title');
+                    if (!keep) {
+                        target.removeAttribute(name);
+                    }
+                }
+                if (tag === 'A' && /^\s*javascript:/i.test(target.getAttribute('href') || '')) {
+                    target.removeAttribute('href');
+                }
+            });
+        }
+
+        function unwrap(node) {
+            while (node.firstChild) {
+                node.parentNode.insertBefore(node.firstChild, node);
+            }
+            node.remove();
+        }
+
+        walk(tpl.content);
+
+        // Texto solto entre blocos passa a parágrafo; parágrafos vazios saem.
+        if (blocks) {
+            var loose = null;
+            Array.prototype.slice.call(tpl.content.childNodes).forEach(function (node) {
+                var isBlock = node.nodeType === 1 && BLOCK_TEXT_TAGS.indexOf(node.tagName.toUpperCase()) !== -1;
+                if (isBlock) {
+                    loose = null;
+                    return;
+                }
+                if (node.nodeType === 3 && !/\S/.test(node.nodeValue)) {
+                    return;
+                }
+                if (node.nodeType === 1 && node.tagName === 'BR' && !loose) {
+                    node.remove();
+                    return;
+                }
+                if (!loose) {
+                    loose = document.createElement('p');
+                    node.parentNode.insertBefore(loose, node);
+                }
+                loose.appendChild(node);
+            });
+            Array.prototype.forEach.call(tpl.content.querySelectorAll('p, h2, h3, h4, h5, h6, li'), function (b) {
+                if (!/\S/.test(b.textContent) && !b.querySelector('br, hr')) {
+                    b.remove();
+                }
+            });
+        }
+
+        return tpl.innerHTML.replace(/<br>(\s*)$/, '$1');
+    }
+
+    function richPasteHTML(e, blocks) {
+        var data = e.clipboardData || window.clipboardData;
+        var html = data.getData('text/html');
+        if (html) {
+            return cleanRichHTML(html.replace(/<!--StartFragment-->|<!--EndFragment-->/g, ''), blocks);
+        }
+        var text = data.getData('text/plain') || '';
+        var esc = escHtml(text);
+        if (!blocks) {
+            return esc.replace(/\r?\n/g, '<br>');
+        }
+        return esc.split(/\r?\n\s*\r?\n/).map(function (para) {
+            return '<p>' + para.replace(/\r?\n/g, '<br>') + '</p>';
+        }).join('');
+    }
+
+    var RICH_ICONS = {
+        bold: '<b>B</b>',
+        italic: '<i>I</i>',
+        underline: '<u>U</u>',
+        strikeThrough: '<s>S</s>',
+        link: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.9-.9"/></svg>',
+        ul: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.5" cy="4" r=".9" fill="currentColor"/><circle cx="2.5" cy="8" r=".9" fill="currentColor"/><circle cx="2.5" cy="12" r=".9" fill="currentColor"/></svg>',
+        ol: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5"/><path d="M2 3l1-.5V6M1.8 9.2c.3-.5 1.7-.6 1.7.3 0 .7-1.7 1.4-1.7 2h1.8" stroke-width="1.1"/></svg>',
+        quote: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M3 9.5C3 7 4.3 5 6.5 4l.5.9C5.7 5.6 5 6.6 5 7.6h1.5V11H3V9.5zm6 0C9 7 10.3 5 12.5 4l.5.9c-1.3.7-2 1.7-2 2.7h1.5V11H9V9.5z"/></svg>',
+        clear: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 3h8M8 3l-2.5 10M10 10l4 4M14 10l-4 4"/></svg>',
+        undo: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H7"/></svg>',
+        redo: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H9"/></svg>',
+        expand: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5"/></svg>',
+        collapse: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13 7H9V3M3 9h4v4M9 7l5-5M7 9l-5 5"/></svg>'
+    };
+
+    /**
+     * Editor rico. `blocks: true` permite parágrafos, títulos, listas e
+     * citações (o elemento é um contentor); senão só formatação inline e
+     * quebras de linha (o elemento é um <p>, <h2>…).
+     */
+    function richEditor(model, onChange, opts) {
+        opts = opts || {};
+        var blocks = !!opts.blocks;
+        var wrap = el('div', { 'class': 'wn-le-rte' + (blocks ? ' is-blocks' : '') });
+        var bar = el('div', { 'class': 'wn-le-rte-bar', role: 'toolbar', 'aria-label': 'Formatação' });
+        var box = el('div', { 'class': 'wn-le-rte-box wn-le-rich', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true' });
+        var linkRow = el('div', { 'class': 'wn-le-rte-link', hidden: '' });
+        var foot = el('div', { 'class': 'wn-le-rte-foot' });
+        var count = el('span', { 'class': 'wn-le-rte-count' });
+
+        var copy = model.cloneNode(true);
+        stripEvents(copy);
+        box.innerHTML = copy.innerHTML;
+
+        var savedRange = null;
+        var buttons = {};
+        var formatSel = null;
+
+        function emit() {
+            onChange(cleanRichHTML(box.innerHTML, blocks));
+            updateCount();
+        }
+
+        function updateCount() {
+            var words = (box.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+            count.textContent = words === 1 ? '1 palavra' : words + ' palavras';
+        }
+
+        function saveRange() {
+            var sel = window.getSelection();
+            if (sel.rangeCount && box.contains(sel.anchorNode)) {
+                savedRange = sel.getRangeAt(0).cloneRange();
+            }
+        }
+
+        function restoreRange() {
+            box.focus();
+            if (savedRange) {
+                var sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedRange);
+            }
+        }
+
+        function exec(cmd, value) {
+            restoreRange();
+            document.execCommand('styleWithCSS', false, false);
+            document.execCommand(cmd, false, value == null ? null : value);
+            saveRange();
+            emit();
+            refreshState();
+        }
+
+        function tool(name, label, run) {
+            var b = el('button', { type: 'button', 'class': 'wn-le-rte-btn', title: label, 'aria-label': label });
+            b.innerHTML = RICH_ICONS[name];
+            b.addEventListener('mousedown', function (e) {
+                e.preventDefault();
+            });
+            b.addEventListener('click', run);
+            bar.appendChild(b);
+            buttons[name] = b;
+            return b;
+        }
+
+        function sep() {
+            bar.appendChild(el('span', { 'class': 'wn-le-rte-sep' }));
+        }
+
+        if (blocks) {
+            formatSel = el('select', { 'class': 'wn-le-rte-format', title: 'Estilo do parágrafo', 'aria-label': 'Estilo do parágrafo' });
+            [['p', 'Parágrafo'], ['h2', 'Título 2'], ['h3', 'Título 3'], ['h4', 'Título 4'], ['blockquote', 'Citação']].forEach(function (o) {
+                formatSel.appendChild(el('option', { value: o[0] }, o[1]));
+            });
+            formatSel.addEventListener('mousedown', saveRange);
+            formatSel.addEventListener('change', function () {
+                exec('formatBlock', '<' + formatSel.value + '>');
+            });
+            bar.appendChild(formatSel);
+            sep();
+        }
+
+        tool('bold', 'Negrito (Ctrl+B)', function () {
+            exec('bold');
+        });
+        tool('italic', 'Itálico (Ctrl+I)', function () {
+            exec('italic');
+        });
+        tool('underline', 'Sublinhado (Ctrl+U)', function () {
+            exec('underline');
+        });
+        tool('strikeThrough', 'Riscado', function () {
+            exec('strikeThrough');
+        });
+        sep();
+        tool('link', 'Link (Ctrl+K)', openLink);
+        if (blocks) {
+            tool('ul', 'Lista com marcadores', function () {
+                exec('insertUnorderedList');
+            });
+            tool('ol', 'Lista numerada', function () {
+                exec('insertOrderedList');
+            });
+            tool('quote', 'Citação', function () {
+                exec('formatBlock', document.queryCommandValue('formatBlock').toLowerCase() === 'blockquote' ? '<p>' : '<blockquote>');
+            });
+        }
+        tool('clear', 'Limpar formatação', function () {
+            exec('removeFormat');
+            exec('unlink');
+            if (blocks) {
+                exec('formatBlock', '<p>');
+            }
+        });
+        sep();
+        tool('undo', 'Desfazer (Ctrl+Z)', function () {
+            exec('undo');
+        });
+        tool('redo', 'Refazer (Ctrl+Shift+Z)', function () {
+            exec('redo');
+        });
+        bar.appendChild(el('span', { 'class': 'wn-le-rte-spacer' }));
+        var expand = tool('expand', 'Expandir editor', function () {
+            var on = !wrap.classList.contains('is-expanded');
+            wrap.classList.toggle('is-expanded', on);
+            ui.root.classList.toggle('is-rte-expanded', on);
+            expand.innerHTML = RICH_ICONS[on ? 'collapse' : 'expand'];
+            expand.title = on ? 'Reduzir editor' : 'Expandir editor';
+            box.focus();
+        });
+
+        /* Link: mini-barra com URL, nova aba, aplicar/remover. */
+        var urlInput = el('input', { type: 'url', 'class': 'wn-le-input', placeholder: 'https://… ou /pagina', autocomplete: 'off', spellcheck: 'false' });
+        var newTab = el('input', { type: 'checkbox', 'class': 'wn-le-check' });
+        var newTabLabel = el('label', { 'class': 'wn-le-check-row' });
+        newTabLabel.appendChild(newTab);
+        newTabLabel.appendChild(el('span', null, 'Nova aba'));
+        var apply = el('button', { type: 'button', 'class': 'wn-le-btn wn-le-btn-primary wn-le-btn-sm' }, 'Aplicar');
+        var unlinkBtn = el('button', { type: 'button', 'class': 'wn-le-btn wn-le-btn-sm' }, 'Remover');
+        linkRow.appendChild(urlInput);
+        var linkActions = el('div', { 'class': 'wn-le-rte-link-actions' });
+        linkActions.appendChild(newTabLabel);
+        linkActions.appendChild(unlinkBtn);
+        linkActions.appendChild(apply);
+        linkRow.appendChild(linkActions);
+
+        function currentLink() {
+            var sel = window.getSelection();
+            var node = savedRange ? savedRange.commonAncestorContainer : (sel.anchorNode || null);
+            while (node && node !== box) {
+                if (node.nodeType === 1 && node.tagName === 'A') {
+                    return node;
+                }
+                node = node.parentNode;
+            }
+            return null;
+        }
+
+        function openLink() {
+            saveRange();
+            var a = currentLink();
+            if (!a && (!savedRange || savedRange.collapsed)) {
+                showToast('Selecione o texto que quer transformar em link.', 'info');
+                return;
+            }
+            urlInput.value = a ? a.getAttribute('href') || '' : '';
+            newTab.checked = !!(a && a.getAttribute('target') === '_blank');
+            unlinkBtn.hidden = !a;
+            linkRow.hidden = false;
+            urlInput.focus();
+        }
+
+        function applyLink() {
+            var url = urlInput.value.trim();
+            if (!url) {
+                linkRow.hidden = true;
+                return;
+            }
+            if (/^\s*javascript:/i.test(url)) {
+                showToast('Endereço inválido.', 'warning');
+                return;
+            }
+            var a = currentLink();
+            if (a) {
+                a.setAttribute('href', url);
+            } else {
+                exec('createLink', url);
+                a = currentLink();
+            }
+            if (a) {
+                if (newTab.checked) {
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener');
+                } else {
+                    a.removeAttribute('target');
+                    a.removeAttribute('rel');
+                }
+            }
+            linkRow.hidden = true;
+            emit();
+            box.focus();
+        }
+
+        apply.addEventListener('click', applyLink);
+        unlinkBtn.addEventListener('click', function () {
+            var a = currentLink();
+            if (a) {
+                var range = document.createRange();
+                range.selectNodeContents(a);
+                savedRange = range;
+            }
+            exec('unlink');
+            linkRow.hidden = true;
+        });
+        urlInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyLink();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                linkRow.hidden = true;
+                restoreRange();
+            }
+        });
+
+        function refreshState() {
+            ['bold', 'italic', 'underline', 'strikeThrough'].forEach(function (cmd) {
+                var on = false;
+                try {
+                    on = document.queryCommandState(cmd);
+                } catch (e) {
+                    on = false;
+                }
+                buttons[cmd].classList.toggle('is-on', on);
+            });
+            buttons.link.classList.toggle('is-on', !!currentLinkLive());
+            if (blocks) {
+                var fmt = '';
+                try {
+                    fmt = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
+                } catch (e) {
+                    fmt = '';
+                }
+                buttons.ul.classList.toggle('is-on', document.queryCommandState('insertUnorderedList'));
+                buttons.ol.classList.toggle('is-on', document.queryCommandState('insertOrderedList'));
+                buttons.quote.classList.toggle('is-on', fmt === 'blockquote');
+                formatSel.value = ['h2', 'h3', 'h4', 'blockquote'].indexOf(fmt) !== -1 ? fmt : 'p';
+            }
+        }
+
+        function currentLinkLive() {
+            var sel = window.getSelection();
+            var node = sel.anchorNode;
+            while (node && node !== box) {
+                if (node.nodeType === 1 && node.tagName === 'A') {
+                    return node;
+                }
+                node = node.parentNode;
+            }
+            return null;
+        }
+
+        function onSelection() {
+            // O editor saiu do DOM (novo formulário): deixa de ouvir.
+            if (!document.contains(wrap)) {
+                document.removeEventListener('selectionchange', onSelection);
+                return;
+            }
+            var sel = window.getSelection();
+            if (sel.anchorNode && box.contains(sel.anchorNode)) {
+                saveRange();
+                refreshState();
+            }
+        }
+        document.addEventListener('selectionchange', onSelection);
+
+        box.addEventListener('focus', function () {
+            if (blocks) {
+                document.execCommand('defaultParagraphSeparator', false, 'p');
+            }
+        });
+        box.addEventListener('input', emit);
+        box.addEventListener('paste', function (e) {
+            e.preventDefault();
+            document.execCommand('insertHTML', false, richPasteHTML(e, blocks));
+            emit();
+        });
+        box.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                openLink();
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+                e.preventDefault();
+                exec('underline');
+                return;
+            }
+            if (e.key === 'Escape' && wrap.classList.contains('is-expanded')) {
+                e.preventDefault();
+                e.stopPropagation();
+                expand.click();
+                return;
+            }
+            if (!blocks && e.key === 'Enter' && !e.shiftKey) {
+                // Num <p>/<h2> não há parágrafos novos: Enter faz quebra de linha.
+                e.preventDefault();
+                document.execCommand('insertLineBreak');
+            }
+        });
+
+        updateCount();
+        foot.appendChild(el('span', { 'class': 'wn-le-hint' }, blocks
+            ? 'Enter cria um parágrafo · Shift+Enter quebra a linha · Ctrl+K link'
+            : 'Enter quebra a linha · Ctrl+K link'));
+        foot.appendChild(count);
+
+        wrap.appendChild(bar);
+        wrap.appendChild(linkRow);
+        wrap.appendChild(box);
+        wrap.appendChild(foot);
+        return wrap;
+    }
+
     function richInput(model, onChange) {
         var wrap = el('div', { 'class': 'wn-le-rich-wrap' });
         var bar = el('div', { 'class': 'wn-le-rich-bar' });
@@ -2189,6 +2697,7 @@
         var kind = kindOf(model);
         var title = {
             text: 'Texto',
+            richtext: 'Texto rico',
             link: 'Link',
             button: 'Botão',
             'input-button': 'Botão',
@@ -2197,11 +2706,21 @@
         }[kind];
         ui.form.appendChild(el('div', { 'class': 'wn-le-kind' }, title + ' · <' + model.tagName.toLowerCase() + '>'));
 
-        if (kind === 'text') {
+        if (kind === 'text' && isLongText(model)) {
+            addField('Texto', richEditor(model, function (html) {
+                model.innerHTML = html;
+                commitModel(model);
+            }));
+        } else if (kind === 'text') {
             addField('Texto', richInput(model, function (html) {
                 model.innerHTML = html;
                 commitModel(model);
             }), 'Shift+Enter para quebra de linha.');
+        } else if (kind === 'richtext') {
+            addField('Conteúdo', richEditor(model, function (html) {
+                model.innerHTML = html;
+                commitModel(model);
+            }, { blocks: true }));
         } else if (kind === 'link') {
             renderLinkForm(model);
         } else if (kind === 'button') {

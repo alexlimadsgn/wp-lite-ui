@@ -2265,3 +2265,210 @@ html.wn-le-active #wn-le-ui .wn-le-sel .wn-le-num-label,
 html.wn-le-active #wn-le-ui .wn-le-color .wn-le-num-label {
     cursor: default;
 }
+
+/* ── Editor de texto rico ────────────────────────────────────────────── */
+
+#wn-le-ui .wn-le-rte {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #d7dbe1;
+    border-radius: 10px;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#wn-le-ui .wn-le-rte:focus-within {
+    border-color: var(--wn-le-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+#wn-le-ui .wn-le-rte-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--wn-le-line);
+    border-radius: 10px 10px 0 0;
+    background: #f9fafb;
+}
+
+#wn-le-ui .wn-le-rte-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #374151;
+    font-size: 13px;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1;
+}
+
+#wn-le-ui .wn-le-rte-btn:hover {
+    background: #eceef1;
+}
+
+#wn-le-ui .wn-le-rte-btn.is-on {
+    background: #e0ecff;
+    color: var(--wn-le-blue-strong);
+}
+
+#wn-le-ui .wn-le-rte-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: #e5e7eb;
+}
+
+#wn-le-ui .wn-le-rte-spacer {
+    flex: 1 1 auto;
+}
+
+#wn-le-ui .wn-le-rte-format {
+    height: 28px;
+    padding: 0 22px 0 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%236b7280' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 7px center;
+    appearance: none;
+    -webkit-appearance: none;
+    color: var(--wn-le-ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+#wn-le-ui .wn-le-rte-format:hover {
+    background-color: #eceef1;
+}
+
+#wn-le-ui .wn-le-rte-link {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--wn-le-line);
+    background: #f5f9ff;
+}
+
+#wn-le-ui .wn-le-rte-link[hidden] {
+    display: none;
+}
+
+#wn-le-ui .wn-le-rte-link-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+#wn-le-ui .wn-le-rte-link-actions .wn-le-check-row {
+    margin-right: auto;
+}
+
+#wn-le-ui .wn-le-rte .wn-le-rte-box {
+    min-height: 180px;
+    max-height: 46vh;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-y: auto;
+    resize: vertical;
+}
+
+#wn-le-ui .wn-le-rte .wn-le-rte-box:focus {
+    box-shadow: none;
+}
+
+#wn-le-ui .wn-le-rte-box > :first-child {
+    margin-top: 0;
+}
+
+#wn-le-ui .wn-le-rte-box > :last-child {
+    margin-bottom: 0;
+}
+
+#wn-le-ui .wn-le-rte-box p,
+#wn-le-ui .wn-le-rte-box ul,
+#wn-le-ui .wn-le-rte-box ol,
+#wn-le-ui .wn-le-rte-box blockquote {
+    margin: 0 0 0.75em;
+}
+
+#wn-le-ui .wn-le-rte-box h2,
+#wn-le-ui .wn-le-rte-box h3,
+#wn-le-ui .wn-le-rte-box h4 {
+    margin: 1em 0 0.4em;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--wn-le-ink);
+}
+
+#wn-le-ui .wn-le-rte-box h2 { font-size: 1.35em; }
+#wn-le-ui .wn-le-rte-box h3 { font-size: 1.18em; }
+#wn-le-ui .wn-le-rte-box h4 { font-size: 1.05em; }
+
+#wn-le-ui .wn-le-rte-box ul,
+#wn-le-ui .wn-le-rte-box ol {
+    padding-left: 1.4em;
+}
+
+#wn-le-ui .wn-le-rte-box ul { list-style: disc; }
+#wn-le-ui .wn-le-rte-box ol { list-style: decimal; }
+
+#wn-le-ui .wn-le-rte-box blockquote {
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid #c7d2fe;
+    color: #4b5563;
+    font-style: italic;
+}
+
+#wn-le-ui .wn-le-rte-box a {
+    color: var(--wn-le-blue-strong);
+    text-decoration: underline;
+}
+
+#wn-le-ui .wn-le-rte-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--wn-le-line);
+    border-radius: 0 0 10px 10px;
+    background: #f9fafb;
+}
+
+#wn-le-ui .wn-le-rte-foot .wn-le-hint {
+    margin: 0;
+    font-size: 11px;
+}
+
+#wn-le-ui .wn-le-rte-count {
+    flex: 0 0 auto;
+    color: #9ca3af;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Modo expandido: painel mais largo e editor a ocupar a altura disponível. */
+#wn-le-ui.is-rte-expanded #wn-le-panel {
+    --wn-le-panel-w: 760px;
+}
+
+#wn-le-ui .wn-le-rte.is-expanded .wn-le-rte-box {
+    min-height: 58vh;
+    max-height: none;
+    font-size: 15px;
+}
