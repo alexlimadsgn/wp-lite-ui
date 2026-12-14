@@ -423,8 +423,15 @@
     }
 
     /** Elementos que pertencem ao editor (ou à Biblioteca de Média aberta por ele). */
+    /**
+     * Interface do próprio WordPress e de ferramentas no front-end: barra de administração,
+     * atalhos de leitor de ecrã e painéis de depuração. Nunca são editáveis e os cliques
+     * nelas funcionam normalmente com o editor ligado.
+     */
+    var WP_CHROME = '#wpadminbar, .screen-reader-shortcut, #query-monitor-main, #qm, .qm-no-js';
+
     function isOwnUI(el) {
-        return !!(el && el.closest && el.closest('#wn-le-ui, .media-modal, .media-modal-backdrop, .media-frame, .monaco-editor, .context-view, .monaco-aria-container, .wn-le-ignore'));
+        return !!(el && el.closest && el.closest('#wn-le-ui, .media-modal, .media-modal-backdrop, .media-frame, .monaco-editor, .context-view, .monaco-aria-container, .wn-le-ignore, ' + WP_CHROME));
     }
 
     function escHtml(value) {
