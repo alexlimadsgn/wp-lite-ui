@@ -276,9 +276,9 @@ class WP_Admin_UI_Live_Editor {
             // Envio direto de ficheiros (arrastar para a dropzone) pela API REST de média.
             'mediaUrl'  => current_user_can('upload_files') ? rest_url('wp/v2/media') : '',
             'maxUpload' => (int) wp_max_upload_size(),
-            // Monaco incluído no plugin (módulo editor-monaco), carregado só ao abrir o separador HTML.
-            'monacoPath' => file_exists(WP_ADMIN_UI_DIR . 'editor-monaco/assets/vendor/monaco/vs/loader.js')
-                ? WP_ADMIN_UI_URL . 'editor-monaco/assets/vendor/monaco/vs'
+            // Monaco incluído no plugin (assets/vendor), carregado só ao abrir o separador HTML.
+            'monacoPath' => file_exists(WP_ADMIN_UI_DIR . 'assets/vendor/monaco/vs/loader.js')
+                ? WP_ADMIN_UI_URL . 'assets/vendor/monaco/vs'
                 : '',
             'restNonce' => wp_create_nonce('wp_rest'),
             // Aba Style: regras geridas pelo editor dentro do "CSS adicional" do tema.

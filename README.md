@@ -1,13 +1,8 @@
-# WP Lite UI
+# WP Lite UI — Live Editor
 
-Versão leve do **Soul UI**: a mesma interface moderna para o painel do WordPress, sem os complementos.
+Editor visual de páginas no front-end do WordPress: textos, imagens, links, dados dos posts, listas de CPT e estilos, editados diretamente no site. **Não altera a interface do painel do WordPress** (wp-admin, login, menus e editores ficam como de origem).
 
-## Inclui
-
-- Interface completa: menu lateral em módulos, barra do topo com busca (Ctrl K), painel, listas e tabelas, avisos em toasts, calendário e seletor de horas, pastas da biblioteca de mídia, thumb e atualização de temas por .zip, tela de login.
-- **Gerir Acessos** (menus liberados por usuário) e proteção da conta do dono (ID 1).
-- **Editor de código** (Monaco) para temas e plugins.
-- **Editor ao vivo** no front-end: botão de lápis flutuante para usuários autorizados, destaque azul suave nos elementos e painel para editar o HTML diretamente. As alterações são guardadas numa tabela própria e reaplicadas automaticamente a todos os visitantes.
+A partir da versão 3.0.0 o plugin contém só o Live Editor. A interface moderna do painel, Gerir Acessos, a proteção da conta do dono, o editor de código de temas/plugins, as pastas da biblioteca de média e a tela de login personalizada foram removidos.
 
 ## Editor ao vivo
 
@@ -92,18 +87,13 @@ Scripts, iframes, objetos e atributos de evento (`onclick`, etc.) são removidos
 
 
 **Pegas de tamanho:** o elemento selecionado tem pegas à direita, em baixo e no canto. Arrastar muda a largura e a altura em passos de 4 px, com as medidas à vista, e grava pelo alcance escolhido no Style (classe ou só este elemento). A largura leva `max-width: 100%` para não transbordar no telemóvel e a altura é gravada como `min-height` para o conteúdo nunca ficar cortado.
-## Não inclui
-
-- Cookie Consent
-- Modo de Manutenção
-- WP Analytics (as seções de visitas do painel não aparecem)
 
 ## Instalação
 
 Envie a pasta `wp-lite-ui` (compactada em .zip) em **Plugins → Adicionar plugin → Enviar plugin**.
 
-Não ative o WP Lite UI e o Soul UI ao mesmo tempo: os dois compartilham o mesmo código base, e só o primeiro carregado funciona.
+Ao atualizar de uma versão 2.x, substitua a pasta inteira: os ficheiros da interface do painel deixam de existir. As edições ao vivo já guardadas continuam a funcionar.
 
 ## Remoção de dados
 
-Ao excluir o plugin, os dados (tabela de acessos) só são apagados se `WP_LITE_UI_REMOVE_DATA` estiver definida como `true` no `wp-config.php`.
+Ao excluir o plugin, os dados (edições ao vivo e a tabela de acessos das versões 2.x) só são apagados se `WP_LITE_UI_REMOVE_DATA` estiver definida como `true` no `wp-config.php`.
