@@ -395,6 +395,7 @@
         ui.toggle   = document.getElementById('wn-le-toggle');
         ui.overlay  = document.getElementById('wn-le-overlay');
         ui.selected = document.getElementById('wn-le-selected');
+        buildResizeHandles();
         ui.tag      = document.getElementById('wn-le-tag');
         ui.bar      = document.getElementById('wn-le-bar');
         ui.count    = document.getElementById('wn-le-count');
@@ -727,6 +728,17 @@
         node.style.width  = Math.max(0, rect.width) + 'px';
         node.style.height = Math.max(0, rect.height) + 'px';
         node.style.transform = 'translate3d(' + rect.left + 'px,' + rect.top + 'px,0)';
+        if (node === ui.selected) {
+            // Pegas sempre à vista: não ficam por baixo do painel nem fora do ecrã.
+            // Posição final do painel (pode ainda estar a deslizar), sem nunca passar o início da caixa.
+            var limitX = window.innerWidth;
+            if (ui.panel && state.selected) {
+                limitX = window.innerWidth - ui.panel.offsetWidth - 16;
+            }
+            limitX = Math.max(limitX, rect.left + 40);
+            node.style.setProperty('--wn-le-hx', Math.max(0, rect.right - limitX + 14) + 'px');
+            node.style.setProperty('--wn-le-hy', Math.max(0, rect.bottom - window.innerHeight + 14) + 'px');
+        }
     }
 
     function positionTag(el) {
@@ -755,6 +767,86 @@
         if (state.selected && state.currentEl && document.contains(state.currentEl)) {
             showOverlay(ui.selected, state.currentEl);
         }
+    }
+
+    /* ── Pegas de tamanho na caixa selecionada ──────────────────────── */
+
+    /**
+     * Direita (largura), baixo (altura) e canto. Grava pelo separador Style:
+     * largura em px com max-width 100% (nunca transborda no telemóvel) e
+     * altura como min-height (o conteúdo nunca fica cortado).
+     */
+    function buildResizeHandles() {
+        ['e', 's', 'se'].forEach(function (dir) {
+            var hd = document.createElement('span');
+            hd.className = 'wn-le-handle wn-le-handle--' + dir;
+            hd.setAttribute('data-dir', dir);
+            hd.title = dir === 'e' ? 'Arrastar para mudar a largura' : (dir === 's' ? 'Arrastar para mudar a altura' : 'Arrastar para mudar o tamanho');
+            hd.addEventListener('pointerdown', startResize);
+            ui.selected.appendChild(hd);
+        });
+        ui.size = document.createElement('span');
+        ui.size.className = 'wn-le-size-badge';
+        ui.selected.appendChild(ui.size);
+    }
+
+    function snap(n) {
+        return Math.max(8, Math.round(n / 4) * 4);
+    }
+
+    function startResize(event) {
+        if (!state.currentEl || event.button !== 0) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        // O alcance (classe ou só este elemento) vem do separador Style.
+        if (state.tab !== 'style') {
+            setTab('style');
+        }
+        var dir = event.currentTarget.getAttribute('data-dir');
+        var rect = state.currentEl.getBoundingClientRect();
+        var drag = { dir: dir, x: event.clientX, y: event.clientY, w: rect.width, h: rect.height, frame: 0, setMax: false };
+        var handle = event.currentTarget;
+        handle.setPointerCapture(event.pointerId);
+        ui.root.classList.add('is-resizing');
+
+        function move(e) {
+            drag.ex = e.clientX;
+            drag.ey = e.clientY;
+            if (drag.frame) {
+                return;
+            }
+            drag.frame = window.requestAnimationFrame(function () {
+                drag.frame = 0;
+                var w = snap(drag.w + (drag.ex - drag.x));
+                var h = snap(drag.h + (drag.ey - drag.y));
+                if (dir !== 's') {
+                    if (!drag.setMax) {
+                        setProp('max-width', '100%');
+                        drag.setMax = true;
+                    }
+                    setProp('width', w + 'px');
+                }
+                if (dir !== 'e') {
+                    setProp('min-height', h + 'px');
+                }
+                ui.size.textContent = Math.round(state.currentEl.getBoundingClientRect().width) + ' × ' + Math.round(state.currentEl.getBoundingClientRect().height);
+            });
+        }
+
+        function end() {
+            handle.removeEventListener('pointermove', move);
+            handle.removeEventListener('pointerup', end);
+            handle.removeEventListener('pointercancel', end);
+            ui.root.classList.remove('is-resizing');
+            ui.size.textContent = '';
+            renderStyle();
+        }
+
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', end);
+        handle.addEventListener('pointercancel', end);
     }
 
     function hideSelected() {

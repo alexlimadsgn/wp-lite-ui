@@ -90,6 +90,8 @@ add_filter('wn_live_editor_capability', function () {
 
 Scripts, iframes, objetos e atributos de evento (`onclick`, etc.) são removidos do HTML guardado. O editor aplica as edições no navegador de cada visitante, preservando o restante do HTML gerado pelo tema.
 
+
+**Pegas de tamanho:** o elemento selecionado tem pegas à direita, em baixo e no canto. Arrastar muda a largura e a altura em passos de 4 px, com as medidas à vista, e grava pelo alcance escolhido no Style (classe ou só este elemento). A largura leva `max-width: 100%` para não transbordar no telemóvel e a altura é gravada como `min-height` para o conteúdo nunca ficar cortado.
 ## Não inclui
 
 - Cookie Consent

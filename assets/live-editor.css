@@ -2526,3 +2526,56 @@ html.wn-le-active #wn-le-ui .wn-le-color .wn-le-num-label {
     max-height: none;
     font-size: 15px;
 }
+
+/* Pegas de tamanho */
+#wn-le-selected .wn-le-handle {
+    position: absolute;
+    z-index: 1;
+    pointer-events: auto;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--wn-le-blue-strong);
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    touch-action: none;
+}
+#wn-le-selected .wn-le-handle--e {
+    top: 50%;
+    right: calc(-6px + var(--wn-le-hx, 0px));
+    height: 22px;
+    margin-top: -11px;
+    cursor: ew-resize;
+}
+#wn-le-selected .wn-le-handle--s {
+    left: 50%;
+    bottom: calc(-6px + var(--wn-le-hy, 0px));
+    width: 22px;
+    margin-left: -11px;
+    cursor: ns-resize;
+}
+#wn-le-selected .wn-le-handle--se {
+    right: calc(-6px + var(--wn-le-hx, 0px));
+    bottom: calc(-6px + var(--wn-le-hy, 0px));
+    cursor: nwse-resize;
+}
+#wn-le-selected:not(.is-visible) .wn-le-handle {
+    pointer-events: none;
+}
+#wn-le-selected .wn-le-size-badge {
+    position: absolute;
+    right: 0;
+    bottom: -30px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--wn-le-blue-strong);
+    color: #fff;
+    font: 600 11px/18px system-ui, sans-serif;
+    white-space: nowrap;
+}
+#wn-le-selected .wn-le-size-badge:empty {
+    display: none;
+}
+#wn-le-ui.is-resizing #wn-le-selected {
+    transition: none;
+}
