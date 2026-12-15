@@ -9,7 +9,7 @@
 
 defined('ABSPATH') || exit;
 
-class WP_Admin_UI_Live_Editor {
+class WN_Live_Editor {
 
     const DB_VERSION            = '1.0.0';
     const TABLE_SUFFIX          = 'wn_live_edits';
@@ -225,9 +225,9 @@ class WP_Admin_UI_Live_Editor {
         if ($patches) {
             wp_enqueue_script(
                 'wn-le-runtime',
-                WP_ADMIN_UI_URL . 'assets/live-editor-runtime.js',
+                WN_LIVE_EDITOR_URL . 'assets/live-editor-runtime.js',
                 [],
-                WP_ADMIN_UI_ASSET_VER,
+                WN_LIVE_EDITOR_ASSET_VER,
                 true
             );
 
@@ -243,9 +243,9 @@ class WP_Admin_UI_Live_Editor {
 
         wp_enqueue_style(
             'wn-le',
-            WP_ADMIN_UI_URL . 'assets/live-editor.css',
+            WN_LIVE_EDITOR_URL . 'assets/live-editor.css',
             [],
-            WP_ADMIN_UI_ASSET_VER
+            WN_LIVE_EDITOR_ASSET_VER
         );
 
         // Biblioteca de Média do WordPress para trocar imagens no painel.
@@ -257,9 +257,9 @@ class WP_Admin_UI_Live_Editor {
 
         wp_enqueue_script(
             'wn-le',
-            WP_ADMIN_UI_URL . 'assets/live-editor.js',
+            WN_LIVE_EDITOR_URL . 'assets/live-editor.js',
             $deps,
-            WP_ADMIN_UI_ASSET_VER,
+            WN_LIVE_EDITOR_ASSET_VER,
             true
         );
 
@@ -277,8 +277,8 @@ class WP_Admin_UI_Live_Editor {
             'mediaUrl'  => current_user_can('upload_files') ? rest_url('wp/v2/media') : '',
             'maxUpload' => (int) wp_max_upload_size(),
             // Monaco incluído no plugin (assets/vendor), carregado só ao abrir o separador HTML.
-            'monacoPath' => file_exists(WP_ADMIN_UI_DIR . 'assets/vendor/monaco/vs/loader.js')
-                ? WP_ADMIN_UI_URL . 'assets/vendor/monaco/vs'
+            'monacoPath' => file_exists(WN_LIVE_EDITOR_DIR . 'assets/vendor/monaco/vs/loader.js')
+                ? WN_LIVE_EDITOR_URL . 'assets/vendor/monaco/vs'
                 : '',
             'restNonce' => wp_create_nonce('wp_rest'),
             // Aba Style: regras geridas pelo editor dentro do "CSS adicional" do tema.
