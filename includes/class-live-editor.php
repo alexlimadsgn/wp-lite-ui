@@ -228,7 +228,8 @@ class WN_Live_Editor {
             return;
         }
 
-        if ($patches) {
+        // O editor usa o mesmo código para trocar imagens, mesmo sem edições guardadas.
+        if ($patches || $can_edit) {
             wp_enqueue_script(
                 'wn-le-runtime',
                 WN_LIVE_EDITOR_URL . 'assets/live-editor-runtime.js',
@@ -259,12 +260,10 @@ class WN_Live_Editor {
             wp_enqueue_media();
         }
 
-        $deps = $patches ? ['wn-le-runtime'] : [];
-
         wp_enqueue_script(
             'wn-le',
             WN_LIVE_EDITOR_URL . 'assets/live-editor.js',
-            $deps,
+            ['wn-le-runtime'],
             WN_LIVE_EDITOR_ASSET_VER,
             true
         );
@@ -546,6 +545,7 @@ class WN_Live_Editor {
         ];
     }
 
+    /** O sufixo :not(wn-bg) distingue a imagem de fundo do texto do mesmo elemento. */
     private static function is_valid_selector(string $selector): bool {
         if ($selector === '' || strlen($selector) > 2000) {
             return false;
@@ -555,7 +555,7 @@ class WN_Live_Editor {
         }
 
         return (bool) preg_match(
-            '/^body(?:\s*>\s*(?:[a-z][a-z0-9-]*(?::nth-of-type\(\d{1,6}\))?|#[A-Za-z][A-Za-z0-9_-]*))+$/',
+            '/^body(?:\s*>\s*(?:[a-z][a-z0-9-]*(?::nth-of-type\(\d{1,6}\))?|#[A-Za-z][A-Za-z0-9_-]*))+(?::not\(wn-bg\))?$/',
             $selector
         );
     }

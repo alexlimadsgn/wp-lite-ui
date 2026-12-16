@@ -1,8 +1,8 @@
 # WP Lite UI — Live Editor
 
-Editor simples no front-end do WordPress, pensado para o cliente final: reescrever os textos da página no próprio sítio e criar ou editar itens de CPT e categorias numa janela. **Não altera a interface do painel do WordPress.**
+Editor simples no front-end do WordPress, pensado para o cliente final: reescrever os textos da página no próprio sítio, trocar imagens e criar ou editar itens de CPT e categorias numa janela. **Não altera a interface do painel do WordPress.**
 
-A partir da versão 4.0.0 não há painel lateral, código HTML, estilos, reordenação de listas nem edição de imagens fora dos itens de CPT.
+A partir da versão 4.0.0 não há painel lateral, código HTML, estilos nem reordenação de listas. Desde a 4.2.0, as imagens das secções também se trocam.
 
 ## Como se usa
 
@@ -11,7 +11,9 @@ A partir da versão 4.0.0 não há painel lateral, código HTML, estilos, reorde
    - Grava sozinho ao sair do texto, com Enter (títulos, links e botões) ou com Ctrl+S.
    - Num parágrafo, Enter muda de linha. Esc cancela.
    - O aviso "Texto guardado" permite **Anular**. Ao reabrir um texto alterado aparece **Repor texto original**.
-3. **Itens de CPT:** passe o rato numa lista.
+3. **Imagens das secções:** clique numa imagem (ou no fundo de uma secção) e escolha outra na Biblioteca de Média.
+   - Grava logo, só nesta página. O aviso permite **Anular**; ao passar o rato numa imagem trocada aparece **Repor imagem original**.
+4. **Itens de CPT:** passe o rato numa lista.
    - O **+** azul abre a janela "Novo item".
    - Clicar num cartão abre a mesma janela preenchida. Também permite mover o item para o lixo.
    - Depois de guardar, a página recarrega no mesmo ponto, com a edição ligada.
@@ -21,6 +23,7 @@ Os links não navegam enquanto a edição está ligada. Setas de sliders, separa
 ## Onde fica guardado
 
 - **Textos da página:** numa tabela própria (`wn_live_edits`), reaplicados no navegador de cada visitante. As edições de versões anteriores continuam a aparecer.
+- **Imagens das secções:** na mesma tabela, também só nessa página. O ficheiro original do tema não é alterado.
 - **Título, resumo e campos do post:** no próprio post, por isso mudam em todo o site.
 - **Textos fixos de um single:** depois de guardar, **Aplicar a todos** leva o texto a todos os singles do mesmo tipo onde o elemento original seja idêntico. Exige `edit_others_posts`.
 - **Estilos do antigo separador Style:** continuam no CSS adicional (Aparência → Personalizar), onde podem ser editados.
@@ -46,9 +49,17 @@ Num single, `data-wn-field` liga um texto ao campo do post:
 <span data-wn-field="meta:preco"><?php echo esc_html(rwmb_meta('preco')); ?></span>
 ```
 
+### Imagens das secções
+
+- São trocáveis as imagens `<img>` e os fundos CSS postos no próprio elemento. Os gradientes por cima mantêm-se.
+- A imagem nova ocupa o espaço da antiga; com outras proporções, pode ser cortada.
+- Ficam de fora o cabeçalho, o rodapé e os menus (mudariam só numa página), as imagens com menos de 40 px, os fundos em `::before`/`::after` ou no `<body>`, os vídeos e os SVG embutidos.
+- Se a página mudar e a imagem original já não estiver no mesmo sítio, a troca segue essa imagem ou deixa de se aplicar. Nos fundos conta só a posição.
+- A troca é feita no navegador: a imagem antiga pode aparecer por instantes.
+
 ### Imagens de um single
 
-Na página de um post, clicar numa imagem abre a janela desse post, já no campo da imagem. Se o tema mostrar uma imagem provisória, a janela indica o primeiro campo de imagem vazio (normalmente a imagem destacada). Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
+Na página de um post, clicar numa imagem abre a janela desse post, já no campo da imagem. Se o tema mostrar uma imagem provisória, a janela indica o primeiro campo de imagem vazio (normalmente a imagem destacada). Se for uma imagem fixa do tema, **Trocar só nesta página** muda-a sem mexer no post. Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
 
 ### Categorias e outras taxonomias
 

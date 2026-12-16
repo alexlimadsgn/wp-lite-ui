@@ -138,7 +138,8 @@ html.wn-le-active .media-modal {
     box-shadow: 0 0 0 1px var(--wn-blue);
 }
 
-#wn-le-ui #wn-le-frame.is-item {
+#wn-le-ui #wn-le-frame.is-item,
+#wn-le-ui #wn-le-frame.is-image {
     box-shadow: 0 0 0 1.5px var(--wn-blue);
     background: rgba(10, 150, 255, 0.12);
 }

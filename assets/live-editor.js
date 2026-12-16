@@ -1,11 +1,12 @@
 /**
  * WP Lite UI — Live Editor
  *
- * Duas tarefas, sem painel lateral:
+ * Três tarefas, sem painel lateral:
  *  1. Textos: clicar e escrever no próprio sítio; grava ao sair do texto.
  *  2. Itens de CPT e categorias: clicar num cartão abre a janela com os campos;
  *     o botão + cria um item novo na mesma janela. Num single, as imagens abrem
  *     a janela do próprio post.
+ *  3. Imagens das secções (<img> e fundos): clicar escolhe outra na Biblioteca.
  */
 (function () {
     'use strict';
@@ -22,7 +23,7 @@
     var state = {
         active: false,
         edit: null,           // texto em edição
-        hover: null,          // { kind: 'text' | 'item', el, … }
+        hover: null,          // { kind: 'text' | 'item' | 'image', el, … }
         lists: [],            // listas de CPT reconhecidas na página
         items: new WeakMap(), // elemento do cartão → item
         postIds: [],
@@ -557,7 +558,7 @@
     function showStatus() {
         ui.status.textContent = state.pending
             ? 'A guardar…'
-            : (state.failed ? 'Há um texto por guardar' : 'As alterações são guardadas automaticamente');
+            : (state.failed ? 'Há uma alteração por guardar' : 'As alterações são guardadas automaticamente');
     }
 
     function toast(message, type, actions, duration) {
@@ -595,6 +596,11 @@
                 return;
             }
             var target = state.edit ? state.edit.el : (state.hover && state.hover.el);
+            var image = !state.edit && state.hover && state.hover.kind === 'image' ? state.hover.image : null;
+            if (!state.edit) {
+                ui.chip.hidden = !(image && imagePatchOf(image));
+            }
+            ui.chip.firstChild.textContent = image ? 'Repor imagem original' : 'Repor texto original';
             if (target && document.contains(target)) {
                 var rect = target.getBoundingClientRect();
                 var pad = state.edit || state.hover.kind === 'text' ? 4 : 0;
@@ -602,7 +608,10 @@
                 ui.frame.style.width = (rect.width + pad * 2) + 'px';
                 ui.frame.style.height = (rect.height + pad * 2) + 'px';
                 ui.frame.className = 'is-visible is-' + (state.edit ? 'editing' : state.hover.kind);
-                if (!ui.chip.hidden) {
+                if (image) {
+                    // Dentro da imagem, para o rato lá chegar sem sair dela; à direita, longe dos textos.
+                    ui.chip.style.transform = 'translate(' + Math.max(8, rect.right - ui.chip.offsetWidth - 8) + 'px,' + Math.max(40, rect.top + 8) + 'px)';
+                } else if (!ui.chip.hidden) {
                     var top = rect.top - 40;
                     ui.chip.style.transform = 'translate(' + Math.max(8, rect.left - 4) + 'px,' + (top < 8 ? rect.bottom + 10 : top) + 'px)';
                 }
@@ -667,6 +676,7 @@
         ui.toggle.setAttribute('aria-label', 'Editar página');
         ui.toggle.title = 'Editar página (Alt+E)';
         ui.bar.hidden = true;
+        ui.chip.hidden = true;
         ui.frame.className = '';
         ui.plus.innerHTML = '';
     }
@@ -737,6 +747,11 @@
         if (item) {
             return item;
         }
+        // Clicar mesmo na imagem nunca edita o texto que está ao lado dela.
+        var direct = top.tagName === 'IMG' ? imageTarget(top, stack, x, y) : null;
+        if (direct) {
+            return direct;
+        }
         for (var i = 0; i < stack.length && i < 12; i++) {
             // Atravessa camadas transparentes (gradientes, links esticados), mas só no mesmo bloco.
             if (i && !(top.parentElement && top.parentElement.contains(stack[i]))) {
@@ -750,33 +765,187 @@
         return imageTarget(top, stack, x, y);
     }
 
-    /** Num single, a imagem sob o rato abre a janela do próprio post. */
+    /* ── Imagens ────────────────────────────────────────────────────── */
+
+    var SITE_PARTS = 'nav, body > header, body > footer, .wp-site-blocks > header, .wp-site-blocks > footer, .site-header, .site-footer, [role="banner"], [role="contentinfo"]';
+    var BG_SUFFIX = ':not(wn-bg)';
+    var RT = window.WN_LE_RUNTIME;
+
+    /** A imagem que se vê sob o rato, em <img> ou em fundo CSS. */
     function imageTarget(top, stack, x, y) {
-        if (!CFG.singleType || top.closest('button, [role="button"], input, select, textarea, iframe, video')) {
+        if (!RT || top.ownerSVGElement || top.closest('svg, button, [role="button"], label, input, select, textarea, iframe, video, ' + SITE_PARTS)) {
             return null;
         }
-        // Também apanha imagens com pointer-events: none ou por baixo de uma camada.
-        var images = stack.filter(function (node) {
-            return node.tagName === 'IMG' && top.parentElement && top.parentElement.contains(node);
-        }).concat(Array.prototype.slice.call(top.getElementsByTagName('img')));
-        for (var i = 0; i < images.length; i++) {
-            var img = images[i];
+        // Imagens com pointer-events: none não aparecem em elementsFromPoint.
+        var hidden = Array.prototype.filter.call(document.images, function (img) {
             var rect = img.getBoundingClientRect();
-            if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom && isPostImage(img, rect)) {
-                return { kind: 'item', el: img, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, image: img };
+            return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom && stack.indexOf(img) === -1 && isShown(img) && window.getComputedStyle(img).pointerEvents === 'none';
+        });
+        for (var i = 0; i < stack.length; i++) {
+            var node = stack[i];
+            if (node === document.body || node === document.documentElement) {
+                break;
+            }
+            var css = window.getComputedStyle(node);
+            var img = node.tagName === 'IMG' ? node : hidden.filter(function (other) { return node.contains(other); })[0];
+            if (img) {
+                return imageFor(img, false, top);
+            }
+            if (css.backgroundImage.indexOf('url(') !== -1 && RT.sources(node, true).length && isShown(node)) {
+                return imageFor(node, true, top);
+            }
+            // Um bloco opaco tapa o que está por baixo.
+            if (/^(IFRAME|VIDEO|CANVAS)$/.test(node.tagName) || isOpaque(css)) {
+                break;
             }
         }
         return null;
     }
 
-    /** Ficam de fora ícones, logótipos, menus e imagens que levam a outra página. */
-    function isPostImage(img, rect) {
-        if (rect.width < 80 || rect.height < 80 || !isVisible(img) || isOwnUI(img) || img.closest('nav, body > header, body > footer, .site-header, .site-footer, [role="banner"], [role="contentinfo"]')) {
+    function isShown(node) {
+        if (!isVisible(node)) {
             return false;
         }
-        var link = img.closest('a[href]');
+        for (var n = node; n && n !== document.body; n = n.parentElement) {
+            if (parseFloat(window.getComputedStyle(n).opacity) < 0.05) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function isOpaque(css) {
+        var parts = (css.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+        return parts.length >= 3 && (parts.length < 4 || parts[3] > 0.9) && parseFloat(css.opacity) > 0.9;
+    }
+
+    /** Num single, a imagem abre a janela do post; nas outras páginas, troca-se no próprio sítio. */
+    function imageFor(el, bg, top) {
+        var hover = state.hover;
+        var rect = el.getBoundingClientRect();
+        if (isOwnUI(el) || !isShown(el) || el.closest(SITE_PARTS)) {
+            return null;
+        }
+        // Setas e outros controlos do tema por cima da imagem continuam a funcionar.
+        if (top !== el && !top.contains(el) && window.getComputedStyle(top).cursor === 'pointer' && window.getComputedStyle(el).cursor !== 'pointer') {
+            var cover = top.getBoundingClientRect();
+            if (cover.width * cover.height < rect.width * rect.height * 0.6) {
+                return null;
+            }
+        }
+        if (hover && hover.el === el && hover.image && hover.image.bg === bg) {
+            return hover;
+        }
+        var image = { el: el, bg: bg };
+        if (CFG.singleType && !imagePatchOf(image)) {
+            return isPostImage(el, rect)
+                ? { kind: 'item', el: el, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, image: image }
+                : null;
+        }
+        return canPickMedia() && rect.width >= 40 && rect.height >= 40 ? { kind: 'image', el: el, image: image } : null;
+    }
+
+    /** Num single ficam de fora ícones e imagens que levam a outra página. */
+    function isPostImage(el, rect) {
+        if (rect.width < 80 || rect.height < 80) {
+            return false;
+        }
+        var link = el.closest('a[href]');
         return !link || /^(#|$)/.test(link.getAttribute('href')) || /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(link.pathname) ||
             cleanUrl(link.href) === cleanUrl(window.location.href);
+    }
+
+    function canPickMedia() {
+        return !!(RT && CFG.canMedia && window.wp && window.wp.media);
+    }
+
+    function imageSelector(image) {
+        return selectorFor(image.el) + (image.bg ? BG_SUFFIX : '');
+    }
+
+    function imagePatchOf(image) {
+        var patch = findPatch(imageSelector(image));
+        return patch && RT.imagePatch(patch.html) ? patch : null;
+    }
+
+    function pickImage(image) {
+        finishEdit(true);
+        var frame = window.wp.media({
+            title: 'Trocar imagem',
+            library: { type: 'image' },
+            button: { text: 'Usar esta imagem' },
+            multiple: false
+        });
+        frame.on('select', function () {
+            var att = frame.state().get('selection').toJSON()[0];
+            if (att) {
+                changeImage(image, { url: sizeFor(att, image.el), alt: att.alt || '' });
+            }
+        });
+        frame.open();
+    }
+
+    /** O tamanho mais leve que chega para o espaço da imagem, sem cortes. */
+    function sizeFor(att, el) {
+        var needed = Math.max(1200, el.getBoundingClientRect().width * 2);
+        var sizes = Object.keys(att.sizes || {}).map(function (key) {
+            return att.sizes[key];
+        }).filter(function (size) {
+            return size.width >= needed && Math.abs(size.width / size.height - att.width / att.height) < 0.02;
+        }).sort(function (a, b) {
+            return a.width - b.width;
+        });
+        return sizes.length ? sizes[0].url : att.url;
+    }
+
+    function changeImage(image, chosen) {
+        var old = imagePatchOf(image);
+        var from = old ? RT.imagePatch(old.html).from : (RT.names(image.el, image.bg)[0] || '');
+        var edit = { el: image.el, selector: imageSelector(image), outer: image.el.outerHTML, patch: old };
+        edit.html = make('img', { 'data-wn-le-image': image.bg ? 'bg' : 'img', 'data-from': from, src: chosen.url, alt: chosen.alt }).outerHTML;
+        edit.restore = RT.swapImage(image.el, { bg: image.bg, from: from, url: chosen.url, alt: chosen.alt });
+        state.hover = null;
+        sync();
+        saveImage(edit, from);
+    }
+
+    function saveImage(edit, from) {
+        enqueue(function () {
+            return savePatch(edit, edit.html, edit.patch ? edit.patch.scope : 'page').then(function (patch) {
+                var actions = [{
+                    label: 'Anular',
+                    run: function () {
+                        edit.restore();
+                        enqueue(function () {
+                            return edit.patch ? savePatch(edit, edit.patch.html, edit.patch.scope) : deletePatch(patch.id);
+                        }).then(function () {
+                            toast('Alteração anulada.', 'success');
+                        }, showError);
+                    }
+                }];
+                if (CFG.template && from && patch.scope !== 'type') {
+                    actions.push({ label: 'Aplicar a todos: ' + CFG.template.label, run: function () { applyToAll(edit, patch); } });
+                }
+                toast('Imagem trocada.', 'success', actions);
+            });
+        }).then(function () {
+            setFailed(edit, false);
+        }, function (error) {
+            setFailed(edit, true);
+            toast(error.message, 'error', [{ label: 'Tentar de novo', run: function () { saveImage(edit, from); } }], 15000);
+        });
+    }
+
+    function restoreImage(image) {
+        var patch = imagePatchOf(image);
+        if (!patch || (patch.scope === 'type' && !window.confirm('Esta imagem está aplicada a todas as páginas deste tipo. Repor a original em todas?'))) {
+            return;
+        }
+        enqueue(function () {
+            return deletePatch(patch.id);
+        }).then(function () {
+            return reload({ message: 'Imagem original reposta.' });
+        }).catch(showError);
     }
 
     /** Nome do ficheiro sem tamanho, "-scaled" nem a extensão extra dos conversores (.jpg.webp). */
@@ -785,8 +954,8 @@
     }
 
     /** Mostra na janela o campo da imagem clicada; se for uma imagem provisória do tema, o primeiro vazio. */
-    function showImageField(body, post, img) {
-        var keys = [img.currentSrc, img.getAttribute('src'), img.getAttribute('data-src'), img.getAttribute('data-lazy-src')].map(imageKey).filter(Boolean);
+    function showImageField(body, post, image) {
+        var keys = RT.sources(image.el, image.bg).concat(image.el.currentSrc || '').map(imageKey).filter(Boolean);
         var fields = Array.prototype.filter.call(body.querySelectorAll('.wn-le-field'), function (wrap) {
             return wrap.querySelector('.wn-le-images');
         });
@@ -799,12 +968,30 @@
             return !wrap.querySelector('.wn-le-image');
         })[0];
         var field = found || empty;
+        var swap = null;
+        if (!found && canPickMedia()) {
+            // Imagem fixa do tema: não pertence ao post, troca-se só nesta página.
+            swap = make('button', { type: 'button', 'class': 'wn-le-btn' }, 'Trocar só nesta página');
+            swap.addEventListener('click', function () {
+                closeModal();
+                if (!state.modal) {
+                    pickImage(image);
+                }
+            });
+        }
         if (!field) {
-            body.insertBefore(make('p', { 'class': 'wn-le-note is-warning' }, 'A imagem em que clicou não está em nenhum campo desta janela. Pode fazer parte do tema ou do texto.'), body.firstChild);
+            var note = make('p', { 'class': 'wn-le-note is-warning' }, 'A imagem em que clicou não está em nenhum campo desta janela. Pode fazer parte do tema ou do texto.');
+            body.insertBefore(note, body.firstChild);
+            if (swap) {
+                note.after(swap);
+            }
             return false;
         }
         if (empty) {
             empty.appendChild(make('p', { 'class': 'wn-le-note' }, 'Ainda não há imagem neste campo. Escolha uma para substituir a que o tema mostra.'));
+            if (swap) {
+                empty.appendChild(swap);
+            }
         }
         field.classList.add('is-target');
         field.scrollIntoView({ block: 'center' });
@@ -852,6 +1039,10 @@
             event.stopPropagation();
             if (target.kind === 'item') {
                 openItem(target);
+            } else if (target.kind === 'image') {
+                state.hover = target;
+                sync();
+                pickImage(target.image);
             } else {
                 startEdit(target, event.clientX, event.clientY);
             }
@@ -1239,6 +1430,10 @@
 
     function restoreOriginal() {
         var edit = state.edit;
+        if (!edit && state.hover && state.hover.kind === 'image') {
+            restoreImage(state.hover.image);
+            return;
+        }
         if (!edit || !edit.patch) {
             return;
         }
@@ -1335,7 +1530,7 @@
     function openModal(title, loading, item) {
         finishEdit(true);
 
-        var modal = { changes: {}, saving: false, masks: item ? patchesInside(item.el) : [] };
+        var modal = { changes: {}, saving: false, masks: item && !item.image ? patchesInside(item.el) : [] };
         state.modal = modal;
         state.hover = item || state.hover;
 
@@ -1971,8 +2166,7 @@
         if (state.modal) {
             if (event.key === 'Escape') {
                 // Com a Biblioteca de Média aberta por cima, o Esc é dela.
-                var mediaOpen = Array.prototype.some.call(document.querySelectorAll('.media-modal'), isVisible);
-                if (!mediaOpen) {
+                if (!mediaOpen()) {
                     event.preventDefault();
                     closeModal();
                 }
@@ -1987,10 +2181,14 @@
         if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyE') {
             event.preventDefault();
             toggleMode();
-        } else if (event.key === 'Escape' && state.active) {
+        } else if (event.key === 'Escape' && state.active && !mediaOpen()) {
             event.preventDefault();
             exitMode();
         }
+    }
+
+    function mediaOpen() {
+        return Array.prototype.some.call(document.querySelectorAll('.media-modal'), isVisible);
     }
 
     function trapTab(event) {
