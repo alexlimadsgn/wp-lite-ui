@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       WP Lite UI — Live Editor
  * Plugin URI:        https://alexlimadsgn.framer.ai/
- * Description:       Editor ao vivo de páginas no front-end: edite textos, imagens, links, dados dos posts e estilos diretamente no site. Não altera a interface do painel do WordPress.
- * Version:           3.0.2
+ * Description:       Editor ao vivo para o cliente: reescreve os textos no próprio site e cria ou edita itens de CPT numa janela simples. Não altera a interface do painel do WordPress.
+ * Version:           4.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Alex Lima
@@ -18,7 +18,7 @@ defined('ABSPATH') || exit;
 if (!defined('WN_LIVE_EDITOR_DIR')) {
     define('WN_LIVE_EDITOR_DIR', plugin_dir_path(__FILE__));
     define('WN_LIVE_EDITOR_URL', plugin_dir_url(__FILE__));
-    define('WN_LIVE_EDITOR_VERSION', '3.0.2');
+    define('WN_LIVE_EDITOR_VERSION', '4.0.0');
     define('WN_LIVE_EDITOR_BASENAME', plugin_basename(__FILE__));
 
     // Versão dos CSS/JS nas URLs (?ver=): muda sempre que um ficheiro do editor muda,

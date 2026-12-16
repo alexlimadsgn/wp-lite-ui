@@ -2,9 +2,10 @@
 /**
  * Editor ao vivo no front-end.
  *
- * Usuários autorizados veem um botão de lápis flutuante, selecionam qualquer
- * elemento da página e editam o HTML diretamente. As alterações são guardadas
- * numa tabela própria e reaplicadas automaticamente em cada carregamento.
+ * Quem tem permissão vê um lápis flutuante, clica nos textos para os reescrever
+ * no próprio sítio e cria ou edita itens de CPT numa janela. Os textos da página
+ * ficam numa tabela própria e são reaplicados em cada carregamento; os dados dos
+ * posts são gravados nos próprios posts.
  */
 
 defined('ABSPATH') || exit;
@@ -19,20 +20,19 @@ class WN_Live_Editor {
 
     public static function init(): void {
         add_action('init', [__CLASS__, 'maybe_install_table'], 5);
+        add_action('wp', [__CLASS__, 'watch_rendered_posts']);
         add_action('wp_enqueue_scripts', [__CLASS__, 'enqueue'], 20);
 
         add_action('wp_ajax_wn_le_save', [__CLASS__, 'ajax_save']);
         add_action('wp_ajax_wn_le_delete', [__CLASS__, 'ajax_delete']);
-        add_action('wp_ajax_wn_le_list', [__CLASS__, 'ajax_list']);
-        add_action('wp_ajax_wn_le_set_alt', [__CLASS__, 'ajax_set_alt']);
         add_action('wp_ajax_wn_le_post_info', [__CLASS__, 'ajax_post_info']);
         add_action('wp_ajax_wn_le_save_post', [__CLASS__, 'ajax_save_post']);
         add_action('wp_ajax_wn_le_type_info', [__CLASS__, 'ajax_type_info']);
         add_action('wp_ajax_wn_le_create_post', [__CLASS__, 'ajax_create_post']);
         add_action('wp_ajax_wn_le_trash_post', [__CLASS__, 'ajax_trash_post']);
-        add_action('wp_ajax_wn_le_reorder', [__CLASS__, 'ajax_reorder']);
+        add_action('wp_ajax_wn_le_term_info', [__CLASS__, 'ajax_term_info']);
+        add_action('wp_ajax_wn_le_save_term', [__CLASS__, 'ajax_save_term']);
         add_action('wp_ajax_wn_le_resolve_urls', [__CLASS__, 'ajax_resolve_urls']);
-        add_action('wp_ajax_wn_le_save_css', [__CLASS__, 'ajax_save_css']);
     }
 
     /* ---------------------------------------------------------------------
@@ -248,7 +248,7 @@ class WN_Live_Editor {
             WN_LIVE_EDITOR_ASSET_VER
         );
 
-        // Biblioteca de Média do WordPress para trocar imagens no painel.
+        // Biblioteca de Média do WordPress para as imagens dos itens.
         if (current_user_can('upload_files')) {
             wp_enqueue_media();
         }
@@ -264,51 +264,101 @@ class WN_Live_Editor {
         );
 
         wp_localize_script('wn-le', 'WN_LE', [
-            'ajaxUrl'  => admin_url('admin-ajax.php'),
-            'nonce'    => wp_create_nonce(self::NONCE_ACTION),
-            'pagePath' => $path,
-            'pageUrl'  => self::current_page_url(),
-            'postId'   => is_singular() ? (int) get_queried_object_id() : 0,
-            'canEdit'  => true,
-            'canMedia' => current_user_can('upload_files'),
-            'searchUrl' => rest_url('wp/v2/search'),
+            'ajaxUrl'   => admin_url('admin-ajax.php'),
+            'nonce'     => wp_create_nonce(self::NONCE_ACTION),
+            'pagePath'  => $path,
+            'pageUrl'   => self::current_page_url(),
+            'postId'    => $qid,
+            'canEdit'   => true,
+            'canMedia'  => current_user_can('upload_files'),
             'postTypes' => self::creatable_types(),
-            // Envio direto de ficheiros (arrastar para a dropzone) pela API REST de média.
-            'mediaUrl'  => current_user_can('upload_files') ? rest_url('wp/v2/media') : '',
-            'maxUpload' => (int) wp_max_upload_size(),
-            // Monaco incluído no plugin (assets/vendor), carregado só ao abrir o separador HTML.
-            'monacoPath' => file_exists(WN_LIVE_EDITOR_DIR . 'assets/vendor/monaco/vs/loader.js')
-                ? WN_LIVE_EDITOR_URL . 'assets/vendor/monaco/vs'
-                : '',
-            'restNonce' => wp_create_nonce('wp_rest'),
-            // Aba Style: regras geridas pelo editor dentro do "CSS adicional" do tema.
-            'canCss'    => current_user_can('edit_css'),
-            'cssRules'  => (object) self::css_rules(),
-            'patches'  => array_map([__CLASS__, 'patch_for_editor'], $patches),
-            // Single de um CPT/post: permite gravar edições para todos os singles do tipo.
-            'template' => ($tpl_type !== '' && self::can_edit_template($tpl_type)) ? [
+            'patches'   => array_map([__CLASS__, 'patch_for_editor'], $patches),
+            // Single de um CPT/post: permite aplicar um texto fixo a todos os singles do tipo.
+            'template'  => ($tpl_type !== '' && self::can_edit_template($tpl_type)) ? [
                 'type'  => $tpl_type,
-                'label' => (string) get_post_type_object($tpl_type)->labels->singular_name,
+                'label' => (string) get_post_type_object($tpl_type)->labels->name,
                 'title' => (string) get_the_title($qid),
             ] : null,
-            'strings'  => [
-                'edit'        => 'Editar página',
-                'exit'        => 'Sair do modo de edição',
-                'title'       => 'Editar elemento',
-                'save'        => 'Salvar',
-                'saving'      => 'Salvando...',
-                'cancel'      => 'Cancelar',
-                'revert'      => 'Reverter edição',
-                'close'       => 'Fechar',
-                'saved'       => 'Alterações salvas.',
-                'reverted'    => 'Edição revertida.',
-                'discard'     => 'Descartar as alterações não salvas?',
-                'dirty'       => 'Alterações não salvas',
-                'original'    => 'Original',
-                'edited'      => 'Editado',
-                'selectFirst' => 'Clique em qualquer elemento da página para editar o HTML.',
-            ],
         ]);
+
+        add_action('wp_footer', [__CLASS__, 'print_rendered_posts'], 5);
+    }
+
+    /* ---------------------------------------------------------------------
+     * Posts desenhados pelo tema nesta página
+     * ------------------------------------------------------------------ */
+
+    /** @var array<int, true> IDs dos posts que o tema mostrou. */
+    private static $rendered = [];
+
+    /** @var array<int, WP_Term> Termos (categorias, etc.) que o tema pediu. */
+    private static $rendered_terms = [];
+
+    /**
+     * Regista os posts que o tema mostra, para o editor reconhecer os cartões de
+     * CPT mesmo quando não têm post_class() nem link para o post. Corre antes do
+     * template porque os temas de blocos o desenham antes do <head>.
+     */
+    public static function watch_rendered_posts(): void {
+        if (is_admin() || is_feed() || !self::user_can_edit()) {
+            return;
+        }
+
+        add_action('the_post', static function ($post) {
+            if ($post instanceof WP_Post) {
+                self::$rendered[(int) $post->ID] = true;
+            }
+        });
+        add_filter('the_title', static function ($title, $post_id = 0) {
+            if ($post_id) {
+                self::$rendered[(int) $post_id] = true;
+            }
+            return $title;
+        }, 10, 2);
+        add_filter('get_terms', static function ($terms) {
+            foreach (is_array($terms) ? $terms : [] as $term) {
+                if ($term instanceof WP_Term) {
+                    self::$rendered_terms[(int) $term->term_id] = $term;
+                }
+            }
+            return $terms;
+        });
+    }
+
+    public static function print_rendered_posts(): void {
+        $list = [];
+
+        foreach (array_slice(array_keys(self::$rendered), 0, 200) as $id) {
+            $post = get_post($id);
+            $type = $post ? get_post_type_object($post->post_type) : null;
+            if (!$type || !$type->show_ui || in_array($post->post_type, ['page', 'attachment'], true) || !current_user_can('edit_post', $id)) {
+                continue;
+            }
+
+            $thumb = (string) get_post_meta((int) get_post_thumbnail_id($id), '_wp_attached_file', true);
+            $list[] = [
+                'id'    => $id,
+                'type'  => $post->post_type,
+                'title' => html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES, 'UTF-8'),
+                'url'   => (string) get_permalink($post),
+                'thumb' => pathinfo($thumb, PATHINFO_FILENAME),
+            ];
+        }
+
+        $terms = array_filter(self::$rendered_terms, static function ($term) {
+            return self::editable_taxonomy($term->taxonomy) && current_user_can('edit_term', $term->term_id);
+        });
+        foreach (array_slice($terms, 0, 200) as $term) {
+            $link   = get_term_link($term);
+            $list[] = [
+                'id'    => (int) $term->term_id,
+                'type'  => self::TAX_PREFIX . $term->taxonomy,
+                'title' => html_entity_decode(wp_strip_all_tags($term->name), ENT_QUOTES, 'UTF-8'),
+                'url'   => is_wp_error($link) ? '' : (string) $link,
+            ];
+        }
+
+        wp_add_inline_script('wn-le', 'window.WN_LE && (WN_LE.rendered = ' . wp_json_encode($list, JSON_HEX_TAG | JSON_HEX_AMP) . ');', 'before');
     }
 
     private static function patch_for_runtime($row): array {
@@ -334,10 +384,6 @@ class WN_Live_Editor {
             'scope'         => isset($row->scope) ? (string) $row->scope : 'page',
         ];
     }
-
-    /* ---------------------------------------------------------------------
-     * Consulta e cache
-     * ------------------------------------------------------------------ */
 
     /* ---------------------------------------------------------------------
      * Edições de modelo (todos os singles de um tipo de post)
@@ -608,6 +654,12 @@ class WN_Live_Editor {
             }
         }
 
+        // Reeditar mantém a referência ao HTML original do tema: é por ela que as
+        // edições de modelo reconhecem o mesmo elemento nos outros singles.
+        if ($existing && (string) $existing->original_hash !== '') {
+            $original_hash = (string) $existing->original_hash;
+        }
+
         $now  = current_time('mysql');
         $data = [
             'page_path'     => $path,
@@ -728,40 +780,20 @@ class WN_Live_Editor {
         wp_send_json_success(['message' => 'Edição revertida.']);
     }
 
-    /**
-     * Atualiza o texto alternativo do anexo real (wp-image-ID), para que o alt
-     * editado no front valha em todo o site e não só no patch desta página.
-     */
-    public static function ajax_set_alt(): void {
-        check_ajax_referer(self::NONCE_ACTION, 'nonce');
-
-        if (!is_user_logged_in() || !self::user_can_edit()) {
-            wp_send_json_error(['message' => 'Sem permissão.'], 403);
-        }
-
-        $id  = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $alt = isset($_POST['alt']) ? sanitize_text_field(wp_unslash((string) $_POST['alt'])) : '';
-
-        if (!$id || get_post_type($id) !== 'attachment' || !wp_attachment_is_image($id)) {
-            wp_send_json_error(['message' => 'Imagem inválida.'], 400);
-        }
-
-        if (!current_user_can('edit_post', $id)) {
-            wp_send_json_error(['message' => 'Sem permissão para editar esta imagem.'], 403);
-        }
-
-        update_post_meta($id, '_wp_attachment_image_alt', $alt);
-
-        wp_send_json_success(['id' => $id, 'alt' => $alt]);
-    }
-
     /* ---------------------------------------------------------------------
-     * Dados reais do post (fase 2): título, resumo, imagem destacada e
+     * Dados reais do post: título, resumo, imagem destacada e
      * campos Meta Box, gravados no próprio post em vez de num patch de HTML.
      * ------------------------------------------------------------------ */
 
     /** Tipos de campo do Meta Box que o painel sabe editar. */
     private const FIELD_TYPES = ['text', 'textarea', 'wysiwyg', 'url', 'email', 'number', 'select', 'checkbox', 'single_image', 'image_advanced'];
+
+    /** Tipos do Meta Box que guardam o valor da mesma forma que um dos anteriores. */
+    private const FIELD_ALIASES = [
+        'switch'       => 'checkbox',
+        'radio'        => 'select',
+        'image_upload' => 'image_advanced',
+    ];
 
     /** Tipos de galeria (lista de IDs de imagens). */
     private const GALLERY_TYPES = ['image_advanced'];
@@ -813,16 +845,24 @@ class WN_Live_Editor {
      * @return array<string, array{id:string,name:string,type:string,options:?array}>
      */
     private static function post_fields($object): array {
+        $fields = self::meta_box_fields($object instanceof WP_Post ? $object->ID : (string) $object, 'post');
+
+        return self::clean_fields(apply_filters('wn_live_editor_post_fields', $fields, $object));
+    }
+
+    /** Campos do Meta Box de um tipo de post (`post`) ou de uma taxonomia (`term`). */
+    private static function meta_box_fields($object, string $object_type): array {
         $fields = [];
 
         if (function_exists('rwmb_get_object_fields')) {
-            $mb = rwmb_get_object_fields($object instanceof WP_Post ? $object->ID : (string) $object, 'post');
+            $mb = rwmb_get_object_fields($object, $object_type);
             if (is_array($mb)) {
                 foreach ($mb as $field) {
                     if (!is_array($field) || empty($field['id']) || empty($field['type'])) {
                         continue;
                     }
                     $type = (string) $field['type'];
+                    $type = self::FIELD_ALIASES[$type] ?? $type;
                     if (!in_array($type, self::FIELD_TYPES, true) || !empty($field['clone'])) {
                         continue;
                     }
@@ -840,7 +880,11 @@ class WN_Live_Editor {
             }
         }
 
-        $fields = apply_filters('wn_live_editor_post_fields', $fields, $object);
+        return $fields;
+    }
+
+    /** Deixa só os campos bem declarados, de tipos que a janela sabe editar. */
+    private static function clean_fields($fields): array {
         if (!is_array($fields)) {
             return [];
         }
@@ -874,24 +918,51 @@ class WN_Live_Editor {
         ];
     }
 
+    /** O tipo usa o editor de blocos? Nesse caso o conteúdo novo é gravado em blocos. */
+    private static function uses_blocks(string $post_type): bool {
+        return function_exists('use_block_editor_for_post_type') && use_block_editor_for_post_type($post_type);
+    }
+
     private static function supports_payload(string $post_type): array {
         return [
             'title'     => post_type_supports($post_type, 'title'),
             'excerpt'   => post_type_supports($post_type, 'excerpt'),
+            'content'   => post_type_supports($post_type, 'editor'),
             'thumbnail' => post_type_supports($post_type, 'thumbnail') && current_theme_supports('post-thumbnails'),
         ];
     }
 
     private static function post_payload(WP_Post $post): array {
         $type   = get_post_type_object($post->post_type);
+        $fields = self::field_values(self::post_fields($post), 'post', $post->ID);
+
+        return [
+            'id'        => $post->ID,
+            'type'      => $post->post_type,
+            'typeLabel' => $type ? (string) $type->labels->singular_name : $post->post_type,
+            'status'    => $post->post_status,
+            'title'     => (string) $post->post_title,
+            'excerpt'   => (string) $post->post_excerpt,
+            'content'   => (string) $post->post_content,
+            'blocks'    => self::uses_blocks($post->post_type),
+            'supports'  => self::supports_payload($post->post_type),
+            'thumbnail' => self::image_payload((int) get_post_thumbnail_id($post->ID)),
+            'fields'    => $fields,
+            'editLink'  => (string) get_edit_post_link($post->ID, 'raw'),
+            'canDelete' => current_user_can('delete_post', $post->ID),
+        ];
+    }
+
+    /** Junta o valor guardado a cada campo. `$meta_type` é 'post' ou 'term'. */
+    private static function field_values(array $defs, string $meta_type, int $id): array {
         $fields = [];
 
-        foreach (self::post_fields($post) as $field) {
+        foreach ($defs as $field) {
             if (in_array($field['type'], self::GALLERY_TYPES, true)) {
-                $ids = array_filter(array_map('absint', (array) get_post_meta($post->ID, $field['id'], false)));
+                $ids = array_filter(array_map('absint', (array) get_metadata($meta_type, $id, $field['id'], false)));
                 $value = array_values(array_filter(array_map([__CLASS__, 'image_payload'], $ids)));
             } else {
-                $raw = get_post_meta($post->ID, $field['id'], true);
+                $raw = get_metadata($meta_type, $id, $field['id'], true);
                 if ($field['type'] === 'single_image') {
                     $value = self::image_payload((int) $raw);
                 } elseif ($field['type'] === 'checkbox') {
@@ -904,19 +975,7 @@ class WN_Live_Editor {
             $fields[] = $field;
         }
 
-        return [
-            'id'        => $post->ID,
-            'type'      => $post->post_type,
-            'typeLabel' => $type ? (string) $type->labels->singular_name : $post->post_type,
-            'status'    => $post->post_status,
-            'title'     => (string) $post->post_title,
-            'excerpt'   => (string) $post->post_excerpt,
-            'supports'  => self::supports_payload($post->post_type),
-            'thumbnail' => self::image_payload((int) get_post_thumbnail_id($post->ID)),
-            'fields'    => $fields,
-            'editLink'  => (string) get_edit_post_link($post->ID, 'raw'),
-            'canDelete' => current_user_can('delete_post', $post->ID),
-        ];
+        return $fields;
     }
 
     private static function read_changes(): array {
@@ -940,13 +999,16 @@ class WN_Live_Editor {
             }
         }
 
-        if (empty($changes['meta']) || !is_array($changes['meta'])) {
-            return '';
+        if (!empty($changes['meta']) && is_array($changes['meta'])) {
+            self::write_fields(self::post_fields($post), $changes['meta'], 'post', $post->ID);
         }
 
-        $fields = self::post_fields($post);
+        return '';
+    }
 
-        foreach ($changes['meta'] as $key => $value) {
+    /** Valida e grava campos personalizados. `$meta_type` é 'post' ou 'term'. */
+    private static function write_fields(array $fields, array $meta, string $meta_type, int $id): void {
+        foreach ($meta as $key => $value) {
             $key = (string) $key;
             if (!isset($fields[$key])) {
                 continue; // Só campos declarados podem ser gravados.
@@ -992,18 +1054,16 @@ class WN_Live_Editor {
             }
 
             if (function_exists('rwmb_set_meta')) {
-                rwmb_set_meta($post->ID, $key, $value);
+                rwmb_set_meta($id, $key, $value, ['object_type' => $meta_type]);
             } elseif (is_array($value)) {
-                delete_post_meta($post->ID, $key);
+                delete_metadata($meta_type, $id, $key);
                 foreach ($value as $item) {
-                    add_post_meta($post->ID, $key, $item);
+                    add_metadata($meta_type, $id, $key, $item);
                 }
             } else {
-                update_post_meta($post->ID, $key, $value);
+                update_metadata($meta_type, $id, $key, $value);
             }
         }
-
-        return '';
     }
 
     private static function purge_for_post(int $post_id): void {
@@ -1047,6 +1107,10 @@ class WN_Live_Editor {
             $update['post_excerpt'] = sanitize_textarea_field((string) $changes['excerpt']);
         }
 
+        if (array_key_exists('content', $changes) && post_type_supports($post->post_type, 'editor')) {
+            $update['post_content'] = wp_kses_post((string) $changes['content']);
+        }
+
         if (count($update) > 1) {
             $result = wp_update_post(wp_slash($update), true);
             if (is_wp_error($result)) {
@@ -1065,7 +1129,7 @@ class WN_Live_Editor {
     }
 
     /* ---------------------------------------------------------------------
-     * Fase 3: listas de posts (criar, enviar para a lixeira, reordenar)
+     * Listas de posts: criar e enviar para o lixo
      * ------------------------------------------------------------------ */
 
     public static function ajax_type_info(): void {
@@ -1089,6 +1153,7 @@ class WN_Live_Editor {
             'labelPlural'=> (string) $type->labels->name,
             'supports'   => self::supports_payload($slug),
             'fields'     => $fields,
+            'blocks'     => self::uses_blocks($slug),
             'canPublish' => current_user_can($type->cap->publish_posts),
         ]]);
     }
@@ -1115,6 +1180,7 @@ class WN_Live_Editor {
             'post_status'  => $status,
             'post_title'   => $title,
             'post_excerpt' => post_type_supports($slug, 'excerpt') ? sanitize_textarea_field((string) ($changes['excerpt'] ?? '')) : '',
+            'post_content' => post_type_supports($slug, 'editor') ? wp_kses_post((string) ($changes['content'] ?? '')) : '',
         ]), true);
 
         if (is_wp_error($id)) {
@@ -1147,11 +1213,12 @@ class WN_Live_Editor {
         wp_send_json_success(['id' => $post->ID]);
     }
 
-    /** Tipos de conteúdo públicos onde o utilizador pode criar itens (para a escolha manual de lista). */
+    /** Tipos de conteúdo onde o utilizador pode criar itens: só as listas destes tipos têm o botão +. */
     private static function creatable_types(): array {
         $out = [];
         foreach (get_post_types(['show_ui' => true], 'objects') as $slug => $type) {
-            if ($slug === 'attachment' || (!$type->public && !$type->publicly_queryable)) {
+            // Dos tipos do próprio WordPress só interessam os posts; os CPTs contam mesmo sem página pública.
+            if ($slug !== 'post' && $type->_builtin) {
                 continue;
             }
             if (!current_user_can($type->cap->create_posts)) {
@@ -1159,7 +1226,117 @@ class WN_Live_Editor {
             }
             $out[] = ['slug' => (string) $slug, 'label' => (string) $type->labels->name];
         }
+        foreach (get_taxonomies(['show_ui' => true], 'objects') as $slug => $tax) {
+            if (self::editable_taxonomy((string) $slug) && current_user_can($tax->cap->edit_terms)) {
+                $out[] = ['slug' => self::TAX_PREFIX . $slug, 'label' => (string) $tax->labels->name];
+            }
+        }
         return $out;
+    }
+
+    /* ---------------------------------------------------------------------
+     * Termos de taxonomia: categorias, etiquetas e taxonomias dos CPTs
+     * ------------------------------------------------------------------ */
+
+    /** Distingue, no JavaScript, uma taxonomia de um tipo de post. */
+    const TAX_PREFIX = 'tax:';
+
+    private static function editable_taxonomy(string $slug): ?WP_Taxonomy {
+        $tax = get_taxonomy($slug);
+        if (!$tax || !$tax->show_ui || ($tax->_builtin && !in_array($slug, ['category', 'post_tag'], true))) {
+            return null;
+        }
+        return $tax;
+    }
+
+    private static function term_fields(string $taxonomy): array {
+        return self::clean_fields(apply_filters('wn_live_editor_term_fields', self::meta_box_fields($taxonomy, 'term'), $taxonomy));
+    }
+
+    /**
+     * Termo (`term_id`) ou taxonomia (`taxonomy`, para criar) do pedido, já com as
+     * permissões verificadas. Termina com erro se o utilizador não puder editar.
+     *
+     * @return array{0: WP_Taxonomy, 1: ?WP_Term}
+     */
+    private static function request_term(): array {
+        $cap  = self::capability();
+        $term = null;
+        if (!empty($_POST['term_id'])) {
+            $term = get_term(absint($_POST['term_id']));
+            $term = $term instanceof WP_Term ? $term : null;
+            $slug = $term ? $term->taxonomy : '';
+        } else {
+            $slug = isset($_POST['taxonomy']) ? sanitize_key(wp_unslash((string) $_POST['taxonomy'])) : '';
+        }
+
+        $tax     = $slug !== '' ? self::editable_taxonomy($slug) : null;
+        $allowed = $tax && is_user_logged_in() && ($cap === '' || current_user_can($cap))
+            && ($term ? current_user_can('edit_term', $term->term_id) : current_user_can($tax->cap->edit_terms));
+        if (!$allowed) {
+            wp_send_json_error(['message' => 'Sem permissão para editar este conteúdo.'], 403);
+        }
+
+        return [$tax, $term];
+    }
+
+    /** Mesmo formato dos posts: nome como título e descrição como resumo. */
+    private static function term_payload(WP_Taxonomy $tax, ?WP_Term $term): array {
+        return [
+            'id'           => $term ? $term->term_id : 0,
+            'taxonomy'     => $tax->name,
+            'title'        => $term ? html_entity_decode($term->name, ENT_QUOTES, 'UTF-8') : '',
+            'excerpt'      => $term ? (string) $term->description : '',
+            'supports'     => ['title' => true, 'excerpt' => true, 'thumbnail' => false],
+            'fields'       => self::field_values(self::term_fields($tax->name), 'term', $term ? $term->term_id : 0),
+            'editLink'     => $term ? (string) get_edit_term_link($term->term_id, $tax->name) : '',
+        ];
+    }
+
+    public static function ajax_term_info(): void {
+        check_ajax_referer(self::NONCE_ACTION, 'nonce');
+
+        [$tax, $term] = self::request_term();
+        wp_send_json_success(['term' => self::term_payload($tax, $term)]);
+    }
+
+    /** Grava um termo existente ou, sem `term_id`, cria um novo. */
+    public static function ajax_save_term(): void {
+        check_ajax_referer(self::NONCE_ACTION, 'nonce');
+
+        [$tax, $term] = self::request_term();
+        $changes = self::read_changes();
+
+        $args = [];
+        if (array_key_exists('title', $changes)) {
+            $args['name'] = sanitize_text_field((string) $changes['title']);
+        }
+        if (array_key_exists('excerpt', $changes)) {
+            $args['description'] = wp_kses_post((string) $changes['excerpt']);
+        }
+        if ((!$term || isset($args['name'])) && ($args['name'] ?? '') === '') {
+            wp_send_json_error(['message' => 'Escreva um nome.'], 400);
+        }
+
+        $id = $term ? $term->term_id : 0;
+        if (!$term) {
+            $result = wp_insert_term(wp_slash($args['name']), $tax->name, wp_slash($args));
+        } else {
+            $result = $args ? wp_update_term($id, $tax->name, wp_slash($args)) : ['term_id' => $id];
+        }
+        if (is_wp_error($result)) {
+            wp_send_json_error(['message' => $result->get_error_message()], 400);
+        }
+        $id = (int) $result['term_id'];
+
+        if (!empty($changes['meta']) && is_array($changes['meta'])) {
+            self::write_fields(self::term_fields($tax->name), $changes['meta'], 'term', $id);
+        }
+
+        $page = self::request_page();
+        self::purge_caches($page['path'] ?? '/', (int) ($page['post_id'] ?? 0), $page['url'] ?? home_url('/'));
+
+        wp_send_json_success(['term' => self::term_payload($tax, get_term($id, $tax->name))]);
     }
 
     /**
@@ -1199,150 +1376,6 @@ class WN_Live_Editor {
         }
 
         wp_send_json_success(['map' => (object) $map]);
-    }
-
-    /* ── Aba Style: regras no "CSS adicional" (Personalizar) ─────────── */
-
-    const CSS_START = '/* wp-lite-ui:start — gerado pelo Live Editor; edite pelo editor visual */';
-    const CSS_END   = '/* wp-lite-ui:end */';
-
-    /** Regras do editor para o tema ativo: [seletor => [propriedade => valor]]. */
-    private static function css_rules(): array {
-        $rules = get_option('wn_le_css_rules_' . get_stylesheet(), []);
-        return is_array($rules) ? $rules : [];
-    }
-
-    private static function valid_css_selector(string $sel): bool {
-        return $sel !== '' && strlen($sel) <= 300 && !preg_match('/[{}<;@\\\\]|\/\*/', $sel);
-    }
-
-    private static function clean_css_value(string $value): ?string {
-        $value = trim(preg_replace('/\s+/', ' ', $value));
-        if (strlen($value) > 500 || preg_match('/[{};<>\\\\]|\/\*|expression\s*\(|javascript:|@import/i', $value)) {
-            return null;
-        }
-        return $value;
-    }
-
-    /** Escreve o bloco do editor no CSS adicional, mantendo o CSS escrito à mão. */
-    private static function write_css_block(array $rules): bool {
-        $css = '';
-        foreach ($rules as $selector => $props) {
-            if (!$props) {
-                continue;
-            }
-            // :root aumenta a especificidade o suficiente para vencer a maioria das regras do tema.
-            $out = preg_match('/^(html|body|:root)\b/i', $selector) ? $selector : ':root ' . str_replace(',', ', :root ', $selector);
-            $css .= $out . " {\n";
-            foreach ($props as $prop => $value) {
-                $css .= '    ' . $prop . ': ' . $value . ";\n";
-            }
-            $css .= "}\n";
-        }
-
-        $current = (string) wp_get_custom_css();
-        $pattern = '/\s*' . preg_quote(self::CSS_START, '/') . '.*?' . preg_quote(self::CSS_END, '/') . '\s*/s';
-        $manual  = trim(preg_replace($pattern, "\n", $current));
-        $block   = $css !== '' ? self::CSS_START . "\n" . $css . self::CSS_END : '';
-        $next    = trim($manual . ($manual !== '' && $block !== '' ? "\n\n" : '') . $block);
-
-        $result = wp_update_custom_css_post($next);
-        return !is_wp_error($result);
-    }
-
-    public static function ajax_save_css(): void {
-        check_ajax_referer(self::NONCE_ACTION, 'nonce');
-
-        $cap = self::capability();
-        if (!is_user_logged_in() || ($cap !== '' && !current_user_can($cap)) || !current_user_can('edit_css')) {
-            wp_send_json_error(['message' => 'Sem permissão para editar o CSS do site.'], 403);
-        }
-
-        $selector = isset($_POST['selector']) ? trim(wp_unslash((string) $_POST['selector'])) : '';
-        if (!self::valid_css_selector($selector)) {
-            wp_send_json_error(['message' => 'Seletor CSS inválido.'], 400);
-        }
-
-        $props = isset($_POST['props']) ? json_decode(wp_unslash((string) $_POST['props']), true) : null;
-        if (!is_array($props)) {
-            wp_send_json_error(['message' => 'Propriedades inválidas.'], 400);
-        }
-
-        $rules   = self::css_rules();
-        $current = isset($rules[$selector]) && is_array($rules[$selector]) ? $rules[$selector] : [];
-
-        foreach ($props as $prop => $value) {
-            $prop = strtolower((string) $prop);
-            if (!preg_match('/^-?[a-z][a-z-]{0,40}$/', $prop)) {
-                continue;
-            }
-            $value = is_string($value) ? self::clean_css_value($value) : '';
-            if ($value === null) {
-                wp_send_json_error(['message' => 'Valor inválido em ' . $prop . '.'], 400);
-            }
-            if ($value === '') {
-                unset($current[$prop]);
-            } else {
-                $current[$prop] = $value;
-            }
-        }
-
-        if ($current) {
-            $rules[$selector] = $current;
-        } else {
-            unset($rules[$selector]);
-        }
-
-        update_option('wn_le_css_rules_' . get_stylesheet(), $rules, false);
-        if (!self::write_css_block($rules)) {
-            wp_send_json_error(['message' => 'Não foi possível gravar o CSS adicional.'], 500);
-        }
-
-        wp_send_json_success(['rules' => (object) $rules]);
-    }
-
-    public static function ajax_reorder(): void {
-        check_ajax_referer(self::NONCE_ACTION, 'nonce');
-
-        $ids = isset($_POST['ids']) ? array_map('absint', explode(',', (string) wp_unslash($_POST['ids']))) : [];
-        $ids = array_values(array_filter($ids));
-        if (!$ids || count($ids) > 200) {
-            wp_send_json_error(['message' => 'Ordem inválida.'], 400);
-        }
-
-        foreach ($ids as $id) {
-            if (!self::editable_post($id)) {
-                wp_send_json_error(['message' => 'Sem permissão para reordenar todos os itens.'], 403);
-            }
-        }
-
-        foreach ($ids as $index => $id) {
-            wp_update_post(['ID' => $id, 'menu_order' => $index]);
-        }
-
-        self::purge_for_post($ids[0]);
-        wp_send_json_success(['ids' => $ids]);
-    }
-
-    public static function ajax_list(): void {
-        check_ajax_referer(self::NONCE_ACTION, 'nonce');
-
-        if (!is_user_logged_in()) {
-            wp_send_json_error(['message' => 'Sessão expirada. Recarregue a página.'], 403);
-        }
-
-        $page = self::request_page();
-        if (!$page) {
-            wp_send_json_error(['message' => 'Página inválida.'], 400);
-        }
-
-        if (!self::check_caps($page)) {
-            wp_send_json_error(['message' => 'Sem permissão.'], 403);
-        }
-
-        wp_send_json_success([
-            'patches' => array_map([__CLASS__, 'patch_for_editor'], self::page_patches($page['path'], (int) $page['post_id'])),
-        ]);
     }
 
     /* ---------------------------------------------------------------------

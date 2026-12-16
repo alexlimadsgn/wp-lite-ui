@@ -13,8 +13,16 @@
         return;
     }
 
+    // A barra do WordPress só existe para quem tem sessão. No fim do <body> não muda a
+    // contagem dos elementos: os seletores encontram o mesmo que para os visitantes.
+    var bar = document.getElementById('wpadminbar');
+    if (bar && bar.parentNode === document.body && bar.nextElementSibling) {
+        document.body.appendChild(bar);
+    }
+
     var pending = data.patches.slice();
     var applied = [];
+    var originals = []; // texto do tema antes de cada edição: permite reconhecer o cartão
 
     /** FNV-1a: usado só como reserva quando o seletor deixa de encontrar o elemento. */
     function hash(str) {
@@ -71,6 +79,10 @@
         var parent = el.parentNode;
         var frag   = template.content;
 
+        if (frag.firstElementChild) {
+            originals.push({ el: frag.firstElementChild, text: el.textContent });
+        }
+
         while (frag.firstChild) {
             parent.insertBefore(frag.firstChild, el);
         }
@@ -115,6 +127,7 @@
         hash: hash,
         run: run,
         applied: applied,
+        originals: originals,
         pending: pending
     };
 })();
