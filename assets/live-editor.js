@@ -4,7 +4,8 @@
  * Duas tarefas, sem painel lateral:
  *  1. Textos: clicar e escrever no próprio sítio; grava ao sair do texto.
  *  2. Itens de CPT e categorias: clicar num cartão abre a janela com os campos;
- *     o botão + cria um item novo na mesma janela.
+ *     o botão + cria um item novo na mesma janela. Num single, as imagens abrem
+ *     a janela do próprio post.
  */
 (function () {
     'use strict';
@@ -746,7 +747,72 @@
                 return { kind: 'text', el: text.el, textNode: text.textNode };
             }
         }
+        return imageTarget(top, stack, x, y);
+    }
+
+    /** Num single, a imagem sob o rato abre a janela do próprio post. */
+    function imageTarget(top, stack, x, y) {
+        if (!CFG.singleType || top.closest('button, [role="button"], input, select, textarea, iframe, video')) {
+            return null;
+        }
+        // Também apanha imagens com pointer-events: none ou por baixo de uma camada.
+        var images = stack.filter(function (node) {
+            return node.tagName === 'IMG' && top.parentElement && top.parentElement.contains(node);
+        }).concat(Array.prototype.slice.call(top.getElementsByTagName('img')));
+        for (var i = 0; i < images.length; i++) {
+            var img = images[i];
+            var rect = img.getBoundingClientRect();
+            if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom && isPostImage(img, rect)) {
+                return { kind: 'item', el: img, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, image: img };
+            }
+        }
         return null;
+    }
+
+    /** Ficam de fora ícones, logótipos, menus e imagens que levam a outra página. */
+    function isPostImage(img, rect) {
+        if (rect.width < 80 || rect.height < 80 || !isVisible(img) || isOwnUI(img) || img.closest('nav, body > header, body > footer, .site-header, .site-footer, [role="banner"], [role="contentinfo"]')) {
+            return false;
+        }
+        var link = img.closest('a[href]');
+        return !link || /^(#|$)/.test(link.getAttribute('href')) || /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(link.pathname) ||
+            cleanUrl(link.href) === cleanUrl(window.location.href);
+    }
+
+    /** Nome do ficheiro sem tamanho, "-scaled" nem a extensão extra dos conversores (.jpg.webp). */
+    function imageKey(src) {
+        return /^data:/.test(src || '') ? '' : fileStem(src).replace(/\.(jpe?g|png)$/i, '').replace(/-(scaled|\d+x\d+)$/, '');
+    }
+
+    /** Mostra na janela o campo da imagem clicada; se for uma imagem provisória do tema, o primeiro vazio. */
+    function showImageField(body, post, img) {
+        var keys = [img.currentSrc, img.getAttribute('src'), img.getAttribute('data-src'), img.getAttribute('data-lazy-src')].map(imageKey).filter(Boolean);
+        var fields = Array.prototype.filter.call(body.querySelectorAll('.wn-le-field'), function (wrap) {
+            return wrap.querySelector('.wn-le-images');
+        });
+        var found = fields.filter(function (wrap) {
+            return Array.prototype.some.call(wrap.querySelectorAll('.wn-le-image img'), function (thumb) {
+                return keys.indexOf(imageKey(thumb.getAttribute('src'))) !== -1;
+            });
+        })[0];
+        var empty = found ? null : fields.filter(function (wrap) {
+            return !wrap.querySelector('.wn-le-image');
+        })[0];
+        var field = found || empty;
+        if (!field) {
+            body.insertBefore(make('p', { 'class': 'wn-le-note is-warning' }, 'A imagem em que clicou não está em nenhum campo desta janela. Pode fazer parte do tema ou do texto.'), body.firstChild);
+            return false;
+        }
+        if (empty) {
+            empty.appendChild(make('p', { 'class': 'wn-le-note' }, 'Ainda não há imagem neste campo. Escolha uma para substituir a que o tema mostra.'));
+        }
+        field.classList.add('is-target');
+        field.scrollIntoView({ block: 'center' });
+        var button = field.querySelector('button:not([disabled])');
+        if (button) {
+            button.focus({ preventScroll: true });
+        }
+        return true;
     }
 
     function onPointerMove(event) {
@@ -1314,6 +1380,9 @@
             if (!post.isNew) {
                 renderItemLinks(body, post, modal);
             }
+            if (item && item.image && showImageField(body, post, item.image)) {
+                return;
+            }
             var first = body.querySelector('input:not([type=checkbox]), textarea');
             if (first) {
                 first.focus({ preventScroll: true });
@@ -1410,7 +1479,8 @@
         if (post.editLink) {
             row.appendChild(make('a', { href: post.editLink, target: '_blank', rel: 'noopener' }, 'Abrir no painel do WordPress ↗'));
         }
-        if (!post.canDelete) {
+        // Apagar o post desta página deixaria o cliente num erro 404.
+        if (!post.canDelete || (!post.isTerm && isCurrentPost(post.id))) {
             return;
         }
         var trash = row.appendChild(make('button', { type: 'button' }, 'Mover para o lixo'));

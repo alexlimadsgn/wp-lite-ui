@@ -46,6 +46,10 @@ Num single, `data-wn-field` liga um texto ao campo do post:
 <span data-wn-field="meta:preco"><?php echo esc_html(rwmb_meta('preco')); ?></span>
 ```
 
+### Imagens de um single
+
+Na página de um post, clicar numa imagem abre a janela desse post, já no campo da imagem. Se o tema mostrar uma imagem provisória, a janela indica o primeiro campo de imagem vazio (normalmente a imagem destacada). Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
+
 ### Categorias e outras taxonomias
 
 Uma secção que mostra categorias, etiquetas ou termos de uma taxonomia própria funciona como uma lista de CPT. A janela tem o nome, a descrição (mesmo que esteja vazia) e os campos Meta Box da taxonomia; o **+** cria um termo novo. As alterações ficam no próprio termo. O reconhecimento é feito pelo nome e pelo link dos termos que o tema pediu com `get_terms()`.

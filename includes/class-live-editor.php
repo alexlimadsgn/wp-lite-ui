@@ -193,6 +193,12 @@ class WN_Live_Editor {
      * Assets e dados para o JavaScript
      * ------------------------------------------------------------------ */
 
+    private static function single_type(int $post_id): string {
+        $type = $post_id ? (string) get_post_type($post_id) : '';
+
+        return $type !== '' && !in_array($type, ['page', 'attachment'], true) && current_user_can('edit_post', $post_id) ? $type : '';
+    }
+
     public static function enqueue(): void {
         if (
             is_admin() ||
@@ -269,6 +275,8 @@ class WN_Live_Editor {
             'pagePath'  => $path,
             'pageUrl'   => self::current_page_url(),
             'postId'    => $qid,
+            // Tipo do single aberto: as imagens da página abrem a janela deste post.
+            'singleType' => self::single_type($qid),
             'canEdit'   => true,
             'canMedia'  => current_user_can('upload_files'),
             'postTypes' => self::creatable_types(),

@@ -352,6 +352,19 @@ html.wn-le-active [data-wn-le-editing] {
     margin: 0 0 24px;
 }
 
+/* Campo da imagem em que se clicou na página. */
+#wn-le-ui .wn-le-field.is-target {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 8px;
+    border-radius: 6px;
+    background: #eaf4ff;
+}
+
+#wn-le-ui .wn-le-field.is-target .wn-le-image-add {
+    background: #ffffff;
+}
+
 #wn-le-ui .wn-le-field > label {
     display: block;
     margin: 0 0 10px;
