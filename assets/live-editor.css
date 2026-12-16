@@ -323,6 +323,11 @@ html.wn-le-active .media-modal {
     white-space: nowrap;
 }
 
+/* Um sítio de imagem vazio precisa de altura para se poder clicar. */
+html.wn-le-active .wn-le-spot[data-wn-image]:empty {
+    min-height: 140px;
+}
+
 html.wn-le-active [data-wn-le-editing] {
     cursor: text !important;
     outline: none !important;

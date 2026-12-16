@@ -27,6 +27,7 @@
         lists: [],            // listas de CPT reconhecidas na página
         items: new WeakMap(), // elemento do cartão → item
         postIds: [],
+        spots: [],            // sítios sem imagem num single
         modal: null,
         queue: Promise.resolve(),
         pending: 0,
@@ -597,10 +598,11 @@
             }
             var target = state.edit ? state.edit.el : (state.hover && state.hover.el);
             var image = !state.edit && state.hover && state.hover.kind === 'image' ? state.hover.image : null;
+            var add = !state.edit && state.hover && state.hover.add;
             if (!state.edit) {
-                ui.chip.hidden = !(image && imagePatchOf(image));
+                ui.chip.hidden = !(add || (image && imagePatchOf(image)));
             }
-            ui.chip.firstChild.textContent = image ? 'Repor imagem original' : 'Repor texto original';
+            ui.chip.firstChild.textContent = add ? 'Adicionar imagem' : (image ? 'Repor imagem original' : 'Repor texto original');
             if (target && document.contains(target)) {
                 var rect = target.getBoundingClientRect();
                 var pad = state.edit || state.hover.kind === 'text' ? 4 : 0;
@@ -608,7 +610,7 @@
                 ui.frame.style.width = (rect.width + pad * 2) + 'px';
                 ui.frame.style.height = (rect.height + pad * 2) + 'px';
                 ui.frame.className = 'is-visible is-' + (state.edit ? 'editing' : state.hover.kind);
-                if (image) {
+                if (image || add) {
                     // Dentro da imagem, para o rato lá chegar sem sair dela; à direita, longe dos textos.
                     ui.chip.style.transform = 'translate(' + Math.max(8, rect.right - ui.chip.offsetWidth - 8) + 'px,' + Math.max(40, rect.top + 8) + 'px)';
                 } else if (!ui.chip.hidden) {
@@ -663,6 +665,7 @@
         ui.toggle.title = 'Sair da edição (Alt+E)';
         ui.bar.hidden = false;
         showStatus();
+        scanEmptySpots();
         return scanLists();
     }
 
@@ -671,6 +674,7 @@
         state.active = false;
         state.hover = null;
         state.lists = [];
+        clearEmptySpots();
         document.documentElement.classList.remove('wn-le-active');
         ui.toggle.classList.remove('is-active');
         ui.toggle.setAttribute('aria-label', 'Editar página');
@@ -762,7 +766,7 @@
                 return { kind: 'text', el: text.el, textNode: text.textNode };
             }
         }
-        return imageTarget(top, stack, x, y);
+        return imageTarget(top, stack, x, y) || emptySpotTarget(top);
     }
 
     /* ── Imagens ────────────────────────────────────────────────────── */
@@ -770,6 +774,119 @@
     var SITE_PARTS = 'nav, body > header, body > footer, .wp-site-blocks > header, .wp-site-blocks > footer, .site-header, .site-footer, [role="banner"], [role="contentinfo"]';
     var BG_SUFFIX = ':not(wn-bg)';
     var RT = window.WN_LE_RUNTIME;
+
+    /**
+     * Sítios sem imagem de um single: o topo da página (a secção do título) e os
+     * elementos com data-wn-image. Só contam quando o post tem o campo vazio,
+     * porque sem imagem o tema não deixa nenhum sinal na página.
+     */
+    function findEmptySpots(post) {
+        var empty = emptyImageKeys(post);
+        var spots = Array.prototype.filter.call(document.querySelectorAll('[data-wn-image]'), function (el) {
+            return empty.indexOf(el.getAttribute('data-wn-image')) !== -1 && !isOwnUI(el);
+        }).map(function (el) {
+            return { el: el, key: el.getAttribute('data-wn-image') };
+        });
+        var marked = spots.map(function (spot) { return spot.key; });
+        var free = empty.filter(function (key) { return marked.indexOf(key) === -1; });
+        var hero = free.length ? heroOf(post) : null;
+        if (hero && !hasImage(hero) && !hero.querySelector('[data-wn-image]')) {
+            spots.push({ el: hero, key: free[0] });
+        }
+        return spots;
+    }
+
+    /** Campos de imagem vazios; primeiro os que, pelo nome, são do topo da página. */
+    function emptyImageKeys(post) {
+        var keys = post.supports.thumbnail && !post.thumbnail ? ['thumbnail'] : [];
+        var top = [];
+        post.fields.forEach(function (field) {
+            if (!/^(single_image|image_advanced)$/.test(field.type) || (Array.isArray(field.value) ? field.value.length : field.value)) {
+                return;
+            }
+            var isTop = /banner|hero|capa|cover|fundo|background|topo|cabe[cç]alho|header/i.test(field.id + ' ' + field.name);
+            (isTop ? top : keys).push('meta:' + field.id);
+        });
+        return top.concat(keys);
+    }
+
+    /** A secção a toda a largura que tem o título do post. */
+    function heroOf(post) {
+        var name = norm(post.title);
+        var title = name && Array.prototype.filter.call(document.querySelectorAll('h1, .entry-title, .wp-block-post-title, .product_title'), function (node) {
+            return norm(node.textContent) === name && isShown(node) && !node.closest(SITE_PARTS);
+        })[0];
+        for (var n = title && title.parentElement; n && n !== document.body; n = n.parentElement) {
+            var rect = n.getBoundingClientRect();
+            if (rect.height > window.innerHeight * 1.5) {
+                return null;
+            }
+            if (rect.height >= 120 && (/^(SECTION|HEADER)$/.test(n.tagName) || rect.width >= document.documentElement.clientWidth * 0.9)) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    function hasImage(el) {
+        return [el].concat(Array.prototype.slice.call(el.getElementsByTagName('*'))).some(function (node) {
+            if (node.tagName === 'IMG' || node.tagName === 'VIDEO') {
+                var rect = node.getBoundingClientRect();
+                return rect.width >= 80 && rect.height >= 80;
+            }
+            return window.getComputedStyle(node).backgroundImage.indexOf('url(') !== -1 && RT.sources(node, true).length > 0;
+        });
+    }
+
+    function scanEmptySpots() {
+        state.spots = [];
+        if (!RT || !CFG.singleType || !canPickMedia()) {
+            return;
+        }
+        loadPost(parseInt(CFG.postId, 10)).then(function (post) {
+            state.spots = state.active ? findEmptySpots(post) : [];
+            state.spots.forEach(function (spot) {
+                spot.el.classList.add('wn-le-spot');
+            });
+        }).catch(function () { /* sem os dados do post, o resto da edição continua */ });
+    }
+
+    function clearEmptySpots() {
+        state.spots.forEach(function (spot) {
+            spot.el.classList.remove('wn-le-spot');
+        });
+        state.spots = [];
+    }
+
+    function emptySpotTarget(top) {
+        if (top.closest('a[href], button, [role="button"], label, input, select, textarea, iframe, video, ' + SITE_PARTS) || window.getComputedStyle(top).cursor === 'pointer') {
+            return null;
+        }
+        var spot = state.spots.filter(function (other) { return other.el.contains(top); })[0];
+        return spot ? { kind: 'item', el: spot.el, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, add: spot.key } : null;
+    }
+
+    /** Mostra na janela o campo vazio do sítio em que se clicou. */
+    function showEmptyField(body, key) {
+        var field = Array.prototype.filter.call(body.querySelectorAll('.wn-le-field'), function (wrap) {
+            return wrap.getAttribute('data-key') === key;
+        })[0];
+        if (!field) {
+            return false;
+        }
+        field.appendChild(make('p', { 'class': 'wn-le-note' }, 'Escolha a imagem e clique em Guardar. Aparece onde o tema mostra este campo.'));
+        highlightField(field);
+        return true;
+    }
+
+    function highlightField(field) {
+        field.classList.add('is-target');
+        field.scrollIntoView({ block: 'center' });
+        var button = field.querySelector('button:not([disabled])');
+        if (button) {
+            button.focus({ preventScroll: true });
+        }
+    }
 
     /** A imagem que se vê sob o rato, em <img> ou em fundo CSS. */
     function imageTarget(top, stack, x, y) {
@@ -993,12 +1110,7 @@
                 empty.appendChild(swap);
             }
         }
-        field.classList.add('is-target');
-        field.scrollIntoView({ block: 'center' });
-        var button = field.querySelector('button:not([disabled])');
-        if (button) {
-            button.focus({ preventScroll: true });
-        }
+        highlightField(field);
         return true;
     }
 
@@ -1430,6 +1542,10 @@
 
     function restoreOriginal() {
         var edit = state.edit;
+        if (!edit && state.hover && state.hover.add) {
+            openItem(state.hover);
+            return;
+        }
         if (!edit && state.hover && state.hover.kind === 'image') {
             restoreImage(state.hover.image);
             return;
@@ -1530,7 +1646,7 @@
     function openModal(title, loading, item) {
         finishEdit(true);
 
-        var modal = { changes: {}, saving: false, masks: item && !item.image ? patchesInside(item.el) : [] };
+        var modal = { changes: {}, saving: false, masks: item && !item.image && !item.add ? patchesInside(item.el) : [] };
         state.modal = modal;
         state.hover = item || state.hover;
 
@@ -1574,6 +1690,9 @@
             });
             if (!post.isNew) {
                 renderItemLinks(body, post, modal);
+            }
+            if (item && item.add && showEmptyField(body, item.add)) {
+                return;
             }
             if (item && item.image && showImageField(body, post, item.image)) {
                 return;
@@ -1715,7 +1834,7 @@
 
         fields.forEach(function (field, index) {
             var id = 'wn-le-f' + index;
-            var wrap = body.appendChild(make('div', { 'class': 'wn-le-field' }));
+            var wrap = body.appendChild(make('div', { 'class': 'wn-le-field', 'data-key': field.key }));
             wrap.appendChild(make('label', { 'for': id, id: id + '-label' }, field.name));
             var control = wrap.appendChild(fieldControl(field, post, function (value) {
                 set(field.key, value);

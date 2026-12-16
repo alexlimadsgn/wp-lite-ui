@@ -61,6 +61,14 @@ Num single, `data-wn-field` liga um texto ao campo do post:
 
 Na página de um post, clicar numa imagem abre a janela desse post, já no campo da imagem. Se o tema mostrar uma imagem provisória, a janela indica o primeiro campo de imagem vazio (normalmente a imagem destacada). Se for uma imagem fixa do tema, **Trocar só nesta página** muda-a sem mexer no post. Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
 
+Quando o post tem um campo de imagem vazio, o topo da página (a secção com o título) mostra **Adicionar imagem**, que abre a janela nesse campo. Se houver vários vazios, escolhe primeiro o que tiver no nome banner, hero, capa, fundo ou parecido e depois a imagem destacada. A imagem só aparece se o tema mostrar esse campo.
+
+Para indicar outro sítio, marque o template com o campo (`thumbnail` ou `meta:id_do_campo`). O elemento tem de existir na página mesmo sem imagem:
+
+```php
+<div class="banner" data-wn-image="meta:banner">…</div>
+```
+
 ### Categorias e outras taxonomias
 
 Uma secção que mostra categorias, etiquetas ou termos de uma taxonomia própria funciona como uma lista de CPT. A janela tem o nome, a descrição (mesmo que esteja vazia) e os campos Meta Box da taxonomia; o **+** cria um termo novo. As alterações ficam no próprio termo. O reconhecimento é feito pelo nome e pelo link dos termos que o tema pediu com `get_terms()`.
