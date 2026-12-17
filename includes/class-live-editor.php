@@ -857,7 +857,8 @@ class WN_Live_Editor {
     private static function post_fields($object): array {
         $fields = self::meta_box_fields($object instanceof WP_Post ? $object->ID : (string) $object, 'post');
 
-        return self::clean_fields(apply_filters('wn_live_editor_post_fields', $fields, $object));
+        $fields = self::clean_fields(apply_filters('wn_live_editor_post_fields', $fields, $object));
+        return $fields + self::visible_fields('post', $object instanceof WP_Post ? $object->post_type : (string) $object)['fields'];
     }
 
     /** Campos do Meta Box de um tipo de post (`post`) ou de uma taxonomia (`term`). */
@@ -917,6 +918,108 @@ class WN_Live_Editor {
         return $clean;
     }
 
+    /** @var array<string, array> Resultado de visible_fields() neste pedido. */
+    private static $visible = [];
+
+    /**
+     * Campos encontrados pelo texto que se vê nos cartões (`cards` do pedido).
+     *
+     * Um campo criado pelo tema não está declarado em lado nenhum: reconhece-se porque
+     * o valor guardado é o texto do cartão. Olha para todos os cartões da lista, para o
+     * campo aparecer também no item em que está vazio e nos itens novos.
+     *
+     * @return array{fields: array, excerpt: bool, content: bool}
+     */
+    private static function visible_fields(string $meta_type, string $kind): array {
+        $cache = $meta_type . ':' . $kind;
+        if (isset(self::$visible[$cache])) {
+            return self::$visible[$cache];
+        }
+
+        $found  = ['fields' => [], 'excerpt' => false, 'content' => false];
+        $cards  = isset($_POST['cards']) ? json_decode(wp_unslash((string) $_POST['cards']), true) : null;
+        $levels = ['text' => 0, 'textarea' => 1, 'wysiwyg' => 2];
+
+        foreach (array_slice(is_array($cards) ? $cards : [], 0, 12) as $card) {
+            $id     = absint($card['id'] ?? 0);
+            $texts  = array_slice(array_filter((array) ($card['texts'] ?? []), 'is_string'), 0, 12);
+            $object = !$id || !$texts ? null : ($meta_type === 'post' ? get_post($id) : get_term($id, $kind));
+            if ($meta_type === 'post' ? !($object instanceof WP_Post) || $object->post_type !== $kind : !($object instanceof WP_Term)) {
+                continue;
+            }
+            if (!current_user_can($meta_type === 'post' ? 'edit_post' : 'edit_term', $id)) {
+                continue;
+            }
+
+            $title = self::plain($meta_type === 'post' ? $object->post_title : $object->name);
+            $texts = array_filter($texts, static function ($text) use ($title) {
+                return self::plain($text) !== $title;
+            });
+            $shown = static function (string $value, string $key = '') use ($texts): bool {
+                foreach ($texts as $text) {
+                    if (self::text_matches($value, $text, $key)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            if ($meta_type === 'post') {
+                $found['excerpt'] = $found['excerpt'] || $shown((string) $object->post_excerpt);
+                $found['content'] = $found['content'] || $shown((string) $object->post_content);
+            }
+
+            $meta = get_metadata($meta_type, $id);
+            foreach (is_array($meta) ? $meta : [] as $key => $values) {
+                $key   = (string) $key;
+                $value = count((array) $values) === 1 && is_string($values[0] ?? null) ? $values[0] : '';
+                if ($value === '' || preg_match(self::IMAGE_SKIP, $key) || is_serialized($value) || preg_match('~^\s*([\[{]|https?://)~', $value) || !$shown($value, $key)) {
+                    continue;
+                }
+                $type = preg_match('/<[a-z][^>]*>/i', $value) ? 'wysiwyg' : (strlen($value) > 60 || strpos($value, "\n") !== false ? 'textarea' : 'text');
+                if (!isset($found['fields'][$key]) || $levels[$type] > $levels[$found['fields'][$key]['type']]) {
+                    $ref   = (string) ($meta['_' . $key][0] ?? '');
+                    $ref   = strpos($ref, 'field_') === 0 ? $ref : '';
+                    $acf   = $ref !== '' && function_exists('acf_get_field') ? acf_get_field($ref) : null;
+                    $short = preg_replace('/^_?(' . preg_quote($kind, '/') . '[_-])?/', '', $key);
+                    $found['fields'][$key] = [
+                        'id'      => $key,
+                        'name'    => (string) (is_array($acf) && !empty($acf['label']) ? $acf['label'] : self::image_label($short !== '' ? $short : $key)),
+                        'type'    => $type,
+                        'options' => null,
+                        'raw'     => true,
+                        'ref'     => $ref,
+                    ];
+                }
+            }
+        }
+
+        return self::$visible[$cache] = $found;
+    }
+
+    /** Texto simples para comparar: igual a norm() do editor. */
+    private static function plain(string $html): string {
+        $text = html_entity_decode(wp_strip_all_tags((string) preg_replace('/<(br|\/p|\/li|\/h\d|\/div)\b[^>]*>/i', ' ', $html)), ENT_QUOTES, 'UTF-8');
+        $text = strtr($text, ['‘' => "'", '’' => "'", '‚' => "'", '′' => "'", '“' => '"', '”' => '"', '„' => '"', '″' => '"', '«' => '"', '»' => '"', '–' => '-', '—' => '-', '…' => '...', "\u{00A0}" => ' ']);
+        $text = trim((string) preg_replace(['/-{2,}/', '/\s+/u'], ['-', ' '], $text));
+        return function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
+    }
+
+    /** O texto do cartão mostra este valor? Igual a textMatches() do editor. */
+    private static function text_matches(string $value, string $text, string $key = ''): bool {
+        $value = self::plain($value);
+        $text  = self::plain($text);
+        if ($value === '' || $text === '' || preg_match('/^\W*\d{1,3}\W*$/', $text)) {
+            return false;
+        }
+        if ($value === $text) {
+            return true;
+        }
+        // Um parágrafo de um texto maior, ou um texto cortado com reticências.
+        $part = rtrim((string) preg_replace('/\W*\.{3}\W*$/', '', $text));
+        return strlen($part) >= 20 && strpos($value, $part) !== false;
+    }
+
     private static function image_payload(int $id): ?array {
         if (!$id || !wp_attachment_is_image($id)) {
             return null;
@@ -936,8 +1039,8 @@ class WN_Live_Editor {
     private static function supports_payload(string $post_type): array {
         return [
             'title'     => post_type_supports($post_type, 'title'),
-            'excerpt'   => post_type_supports($post_type, 'excerpt'),
-            'content'   => post_type_supports($post_type, 'editor'),
+            'excerpt'   => post_type_supports($post_type, 'excerpt') || self::visible_fields('post', $post_type)['excerpt'],
+            'content'   => post_type_supports($post_type, 'editor') || self::visible_fields('post', $post_type)['content'],
             'thumbnail' => post_type_supports($post_type, 'thumbnail') && current_theme_supports('post-thumbnails'),
         ];
     }
@@ -1063,7 +1166,13 @@ class WN_Live_Editor {
                     $value = sanitize_text_field((string) $value);
             }
 
-            if (function_exists('rwmb_set_meta')) {
+            if (!empty($field['raw'])) {
+                // O Meta Box ignora campos que não conhece: estes gravam-se diretamente.
+                update_metadata($meta_type, $id, wp_slash($key), wp_slash($value));
+                if ($field['ref'] !== '') {
+                    update_metadata($meta_type, $id, wp_slash('_' . $key), $field['ref']);
+                }
+            } elseif (function_exists('rwmb_set_meta')) {
                 rwmb_set_meta($id, $key, $value, ['object_type' => $meta_type]);
             } elseif (is_array($value)) {
                 delete_metadata($meta_type, $id, $key);
@@ -1113,11 +1222,11 @@ class WN_Live_Editor {
         if (array_key_exists('title', $changes) && post_type_supports($post->post_type, 'title')) {
             $update['post_title'] = sanitize_text_field((string) $changes['title']);
         }
-        if (array_key_exists('excerpt', $changes) && post_type_supports($post->post_type, 'excerpt')) {
+        if (array_key_exists('excerpt', $changes) && self::supports_payload($post->post_type)['excerpt']) {
             $update['post_excerpt'] = sanitize_textarea_field((string) $changes['excerpt']);
         }
 
-        if (array_key_exists('content', $changes) && post_type_supports($post->post_type, 'editor')) {
+        if (array_key_exists('content', $changes) && self::supports_payload($post->post_type)['content']) {
             $update['post_content'] = wp_kses_post((string) $changes['content']);
         }
 
@@ -1189,8 +1298,8 @@ class WN_Live_Editor {
             'post_type'    => $slug,
             'post_status'  => $status,
             'post_title'   => $title,
-            'post_excerpt' => post_type_supports($slug, 'excerpt') ? sanitize_textarea_field((string) ($changes['excerpt'] ?? '')) : '',
-            'post_content' => post_type_supports($slug, 'editor') ? wp_kses_post((string) ($changes['content'] ?? '')) : '',
+            'post_excerpt' => self::supports_payload($slug)['excerpt'] ? sanitize_textarea_field((string) ($changes['excerpt'] ?? '')) : '',
+            'post_content' => self::supports_payload($slug)['content'] ? wp_kses_post((string) ($changes['content'] ?? '')) : '',
         ]), true);
 
         if (is_wp_error($id)) {
@@ -1260,7 +1369,8 @@ class WN_Live_Editor {
     }
 
     private static function term_fields(string $taxonomy): array {
-        return self::clean_fields(apply_filters('wn_live_editor_term_fields', self::meta_box_fields($taxonomy, 'term'), $taxonomy));
+        return self::clean_fields(apply_filters('wn_live_editor_term_fields', self::meta_box_fields($taxonomy, 'term'), $taxonomy))
+            + self::visible_fields('term', $taxonomy)['fields'];
     }
 
     /**

@@ -875,7 +875,33 @@
             return null;
         }
         var found = imageAt(stack, x, y);
-        return found && imageFor(found.el, found.bg, top);
+        var target = found && imageFor(found.el, found.bg, top);
+        var item = target && itemOfImage(target.image);
+        return item ? itemImage(item, target.el, target.image) : target;
+    }
+
+    /**
+     * Uma imagem fora da lista que é de um dos itens: a foto ao lado que muda com o
+     * item ativo, por exemplo. Reconhece-se pelo mesmo ficheiro dentro de um só cartão.
+     */
+    function itemOfImage(image) {
+        var names = RT.names(image.el, image.bg);
+        var found = [];
+        state.lists.forEach(function (list) {
+            list.items.forEach(function (item) {
+                var has = Array.prototype.some.call(item.el.querySelectorAll('img'), function (img) {
+                    return RT.names(img, false).some(function (name) { return names.indexOf(name) !== -1; });
+                });
+                if (has && !found.some(function (other) { return other.id === item.id && other.list.type === list.type; })) {
+                    found.push(item);
+                }
+            });
+        });
+        return found.length === 1 ? found[0] : null;
+    }
+
+    function itemImage(item, node, image) {
+        return { kind: 'image', el: node, image: image, item: item, owner: { id: item.id, type: item.list.type }, list: item.list };
     }
 
     /** A primeira imagem visível na pilha de elementos sob o rato. */
@@ -892,8 +918,12 @@
             }
             var css = window.getComputedStyle(node);
             var img = node.tagName === 'IMG' ? node : hidden.filter(function (other) { return node.contains(other); })[0];
-            if (img) {
+            // Fotos empilhadas (sliders, trocas ao passar o rato): as invisíveis não contam.
+            if (img && isShown(img)) {
                 return { el: img, bg: false };
+            }
+            if (node.tagName === 'IMG') {
+                continue;
             }
             if (css.backgroundImage.indexOf('url(') !== -1 && RT.sources(node, true).length && isShown(node)) {
                 return { el: node, bg: true };
@@ -1001,50 +1031,79 @@
         return sizes.length ? sizes[0].url : att.url;
     }
 
-    function changeImage(image, chosen, message) {
-        var old = imagePatchOf(image);
-        var from = old ? RT.imagePatch(old.html).from : (RT.names(image.el, image.bg)[0] || '');
-        var edit = { el: image.el, selector: imageSelector(image), outer: image.el.outerHTML, patch: old, message: message || 'Imagem trocada.' };
-        edit.html = make('img', { 'data-wn-le-image': image.bg ? 'bg' : 'img', 'data-from': from, src: chosen.url, alt: chosen.alt }).outerHTML;
-        edit.restore = RT.swapImage(image.el, { bg: image.bg, from: from, url: chosen.url, alt: chosen.alt });
-        sync();
-        saveImage(edit, from);
+    /** Outras cópias da mesma imagem na página, como a miniatura que só aparece no telemóvel. */
+    function twinsOf(image) {
+        var names = RT.names(image.el, image.bg);
+        return Array.prototype.filter.call(document.images, function (img) {
+            return img !== image.el && !isOwnUI(img) && !img.closest(SITE_PARTS) && RT.names(img, false).some(function (name) {
+                return names.indexOf(name) !== -1;
+            });
+        }).map(function (img) {
+            return { el: img, bg: false };
+        });
     }
 
-    function saveImage(edit, from) {
+    function changeImage(image, chosen, message, twins) {
+        var edits = [image].concat(twins || []).map(function (one) {
+            var old = imagePatchOf(one);
+            var from = old ? RT.imagePatch(old.html).from : (RT.names(one.el, one.bg)[0] || '');
+            var edit = { el: one.el, selector: imageSelector(one), outer: one.el.outerHTML, patch: old, from: from };
+            edit.html = make('img', { 'data-wn-le-image': one.bg ? 'bg' : 'img', 'data-from': from, src: chosen.url, alt: chosen.alt }).outerHTML;
+            edit.restore = RT.swapImage(one.el, { bg: one.bg, from: from, url: chosen.url, alt: chosen.alt });
+            return edit;
+        });
+        sync();
+        saveImage(edits, message || 'Imagem trocada.');
+    }
+
+    /** Corre uma tarefa por cada edição, uma a seguir à outra. */
+    function eachInTurn(list, job) {
+        return list.reduce(function (chain, one) {
+            return chain.then(function () { return job(one); });
+        }, Promise.resolve());
+    }
+
+    function saveImage(edits, message) {
+        var main = edits[0];
         enqueue(function () {
-            return savePatch(edit, edit.html, edit.patch ? edit.patch.scope : 'page').then(function (patch) {
+            return eachInTurn(edits, function (edit) {
+                return savePatch(edit, edit.html, edit.patch ? edit.patch.scope : 'page').then(function (patch) {
+                    edit.saved = patch;
+                });
+            }).then(function () {
                 var actions = [{
                     label: 'Anular',
                     run: function () {
-                        edit.restore();
+                        edits.forEach(function (edit) { edit.restore(); });
                         enqueue(function () {
-                            return edit.patch ? savePatch(edit, edit.patch.html, edit.patch.scope) : deletePatch(patch.id);
+                            return eachInTurn(edits, function (edit) {
+                                return edit.patch ? savePatch(edit, edit.patch.html, edit.patch.scope) : deletePatch(edit.saved.id);
+                            });
                         }).then(function () {
                             toast('Alteração anulada.', 'success');
                         }, showError);
                     }
                 }];
-                if (CFG.template && from && patch.scope !== 'type') {
-                    actions.push({ label: 'Aplicar a todos: ' + CFG.template.label, run: function () { applyToAll(edit, patch); } });
+                if (CFG.template && main.from && main.saved.scope !== 'type' && edits.length === 1) {
+                    actions.push({ label: 'Aplicar a todos: ' + CFG.template.label, run: function () { applyToAll(main, main.saved); } });
                 }
-                toast(edit.message, 'success', actions);
+                toast(message, 'success', actions);
             });
         }).then(function () {
-            setFailed(edit, false);
+            setFailed(main, false);
         }, function (error) {
-            setFailed(edit, true);
-            toast(error.message, 'error', [{ label: 'Tentar de novo', run: function () { saveImage(edit, from); } }], 15000);
+            setFailed(main, true);
+            toast(error.message, 'error', [{ label: 'Tentar de novo', run: function () { saveImage(edits, message); } }], 15000);
         });
     }
 
-    function restoreImage(image) {
-        var patch = imagePatchOf(image);
-        if (!patch || (patch.scope === 'type' && !window.confirm('Esta imagem está aplicada a todas as páginas deste tipo. Repor a original em todas?'))) {
+    function restoreImage(image, twins) {
+        var patches = [image].concat(twins || []).map(imagePatchOf).filter(Boolean);
+        if (!patches.length || (patches[0].scope === 'type' && !window.confirm('Esta imagem está aplicada a todas as páginas deste tipo. Repor a original em todas?'))) {
             return;
         }
         enqueue(function () {
-            return deletePatch(patch.id);
+            return eachInTurn(patches, function (patch) { return deletePatch(patch.id); });
         }).then(function () {
             return reload({ message: 'Imagem original reposta.' });
         }).catch(showError);
@@ -1181,7 +1240,9 @@
                     ? 'Não encontrei o campo onde esta imagem está guardada. Troque-a no item completo.'
                     : 'O tema mostra isto porque falta uma imagem neste item, mas ainda não sei em que campo fica. Escolha-a uma vez no item completo; depois já se troca aqui.'));
             } else if (info && image && !info.found.length) {
-                body.appendChild(make('p', { 'class': 'wn-le-note' }, 'A imagem atual não está em nenhum campo deste item. Confirme onde guardar a nova.'));
+                body.appendChild(make('p', { 'class': 'wn-le-note' }, isPage
+                    ? 'Não encontrei o campo desta imagem no item: a troca fica só nesta página.'
+                    : 'A imagem atual não está em nenhum campo deste item. Confirme onde guardar a nova.'));
             }
 
             if (option && !canPickMedia()) {
@@ -1193,7 +1254,7 @@
                 }
             }
             if (patch) {
-                button('Repor original', '', function () { restoreImage(image); });
+                button('Repor original', '', function () { restoreImage(image, target.item ? twinsOf(image) : []); });
             }
             if (!option && target.item) {
                 button('Editar textos do item', '', function () {
@@ -1228,7 +1289,7 @@
             pickImage(function (att) {
                 if (option.key === PAGE_KEY) {
                     closePanel();
-                    changeImage(image, { url: sizeFor(att, image.el), alt: att.alt || '' });
+                    changeImage(image, { url: sizeFor(att, image.el), alt: att.alt || '' }, '', target.item ? twinsOf(image) : []);
                 } else {
                     saveField(option, { image: String(att.id) }, 'Imagem trocada.');
                 }
@@ -1330,7 +1391,7 @@
         if (found && item.el.contains(found.el)) {
             var rect = found.el.getBoundingClientRect();
             if (rect.width >= 40 && rect.height >= 40) {
-                return target(found.el, found);
+                return itemImage(item, found.el, found);
             }
         }
         var spot = null;
@@ -1340,11 +1401,7 @@
             }
             return spot;
         });
-        return spot ? target(spot, null) : null;
-
-        function target(node, image) {
-            return { kind: 'image', el: node, image: image, item: item, owner: { id: item.id, type: item.list.type }, list: item.list };
-        }
+        return spot ? itemImage(item, spot, null) : null;
     }
 
     /** Bloco sem texto com um ícone, ou com nome de imagem, que ocupa o lugar dela no cartão. */
@@ -1813,9 +1870,9 @@
 
     /* ── Dados dos posts ────────────────────────────────────────────── */
 
-    function loadPost(id) {
+    function loadPost(id, cards) {
         if (!state.posts[id]) {
-            state.posts[id] = postAjax({ action: 'wn_le_post_info', post_id: String(id) }).then(function (data) {
+            state.posts[id] = postAjax({ action: 'wn_le_post_info', post_id: String(id), cards: cards || '[]' }).then(function (data) {
                 return data.post;
             });
             state.posts[id].catch(function () {
@@ -1825,16 +1882,103 @@
         return state.posts[id];
     }
 
-    function savePost(id, changes) {
+    function savePost(id, changes, cards) {
         return postAjax({
             action: 'wn_le_save_post',
             post_id: String(id),
             changes: JSON.stringify(changes),
+            cards: cards || '[]',
             page_path: CFG.pagePath,
             page_url: CFG.pageUrl
         }).then(function (data) {
             state.posts[id] = Promise.resolve(data.post);
             return data.post;
+        });
+    }
+
+    /* ── Textos visíveis de um cartão ───────────────────────────────── */
+
+    /** Cada texto do cartão com o elemento que o mostra. */
+    function cardTexts(el) {
+        var found = [];
+        [el].concat(Array.prototype.slice.call(el.getElementsByTagName('*'))).forEach(function (node) {
+            if (NEVER.test(node.tagName) || node.ownerSVGElement || !directText(node).length || found.some(function (other) { return other.el.contains(node); })) {
+                return;
+            }
+            found.push({ el: node, text: plainText(node) });
+        });
+        return found;
+    }
+
+    /**
+     * Os textos dos cartões da mesma lista: com eles o servidor descobre em que campos
+     * estão guardados, mesmo que o tema não os declare.
+     */
+    function cardsOf(list, first) {
+        var seen = {};
+        var items = (first ? [first] : []).concat(list.items);
+        return JSON.stringify(items.filter(function (item) {
+            return !seen[item.id] && (seen[item.id] = true);
+        }).slice(0, 12).map(function (item) {
+            return {
+                id: item.id,
+                texts: cardTexts(item.el).filter(function (one) {
+                    return !one.el.hasAttribute('data-wn-le-was');
+                }).slice(0, 12).map(function (one) { return one.text.slice(0, 1000); })
+            };
+        }));
+    }
+
+    /** O texto do cartão mostra este valor? Igual a text_matches() no servidor. */
+    function textMatches(value, text) {
+        var holder = document.createElement('template');
+        holder.innerHTML = String(value || '').replace(/<(br|\/p|\/li|\/h\d|\/div)\b[^>]*>/gi, ' $&');
+        value = norm(holder.content.textContent);
+        text = norm(text);
+        var part = text.replace(/\W*\.{3}\W*$/, '');
+        return !!value && (value === text || (part.length >= 20 && value.indexOf(part) !== -1));
+    }
+
+    /** Textos próprios do cartão que não estão em nenhum campo: editam-se só nesta página. */
+    function pageTexts(item, post) {
+        var known = [post.title, post.excerpt, post.content];
+        post.fields.forEach(function (field) {
+            known.push(typeof field.value === 'string' ? (field.options && field.options[field.value]) || field.value : '');
+        });
+        (CFG.rendered || []).forEach(function (other) { known.push(other.title); });
+        var others = {};
+        item.list.items.forEach(function (other) {
+            if (other.id !== item.id) {
+                cardTexts(other.el).forEach(function (one) { others[norm(one.text)] = true; });
+            }
+        });
+        return cardTexts(item.el).filter(function (one) {
+            var text = norm(one.text);
+            var simple = !one.el.children.length || one.el.querySelectorAll('*').length === one.el.querySelectorAll('br').length;
+            return simple && isVisible(one.el) && text.length > 1 && !/^\W*\d{1,3}\W*$/.test(text) && !others[text] &&
+                !known.some(function (value) { return textMatches(value, one.text); });
+        });
+    }
+
+    /** Grava ou, se ficar vazio, repõe o texto do tema num cartão. */
+    function savePageText(one, value) {
+        var el = one.el;
+        var selector = selectorFor(el);
+        var mark = el.getAttribute('data-wn-le-was') || RT.textHash(el);
+        // Se a lista mudou de ordem, a edição anterior deste texto tem outra posição.
+        var old = CFG.patches.filter(function (patch) {
+            return RT.cardMark(patch.html) === mark || (patch.selector === selector && patch.scope !== 'type');
+        });
+        return eachInTurn(old, function (patch) {
+            return patch.selector === selector && value.trim() ? null : deletePatch(patch.id);
+        }).then(function () {
+            if (!value.trim()) {
+                return null;
+            }
+            var copy = el.cloneNode(false);
+            copy.setAttribute('data-wn-le-was', mark);
+            copy.innerHTML = escHtml(value.trim()).replace(/\r?\n/g, '<br>');
+            return savePatch({ el: el, selector: selector, outer: el.outerHTML }, copy.outerHTML, 'page');
         });
     }
 
@@ -1846,26 +1990,28 @@
         });
     }
 
-    function saveTerm(post, changes) {
+    function saveTerm(post, changes, cards) {
         return postAjax({
             action: 'wn_le_save_term',
             term_id: String(post.id || ''),
             taxonomy: post.taxonomy,
             changes: JSON.stringify(changes),
+            cards: cards || '[]',
             page_path: CFG.pagePath,
             page_url: CFG.pageUrl
         });
     }
 
     function openCreate(list) {
+        var cards = cardsOf(list);
         if (isTax(list.type)) {
-            openModal('Novo: ' + typeLabel(list.type), loadTerm({ taxonomy: list.type.slice(4) }), null);
+            openModal('Novo: ' + typeLabel(list.type), loadTerm({ taxonomy: list.type.slice(4), cards: cards }), null, cards);
             return;
         }
-        openModal('Novo item', postAjax({ action: 'wn_le_type_info', post_type: list.type }).then(function (data) {
+        openModal('Novo item', postAjax({ action: 'wn_le_type_info', post_type: list.type, cards: cards }).then(function (data) {
             var type = data.type;
             return { isNew: true, slug: type.slug, canPublish: type.canPublish, supports: type.supports, fields: type.fields, blocks: type.blocks, title: '', excerpt: '', content: '', thumbnail: null };
-        }), null);
+        }), null, cards);
     }
 
     function typeLabel(type) {
@@ -1873,23 +2019,24 @@
     }
 
     function openItem(item) {
+        var cards = cardsOf(item.list, item);
         if (isTax(item.list.type)) {
-            openModal('Editar: ' + typeLabel(item.list.type), loadTerm({ term_id: String(item.id) }), item);
+            openModal('Editar: ' + typeLabel(item.list.type), loadTerm({ term_id: String(item.id), cards: cards }), item, cards);
             return;
         }
         delete state.posts[item.id]; // valores sempre frescos
-        openModal('Editar item', loadPost(item.id), item);
+        openModal('Editar item', loadPost(item.id, cards), item, cards);
     }
 
     /** Textos deste cartão alterados só nesta página (versões antigas): tapariam os valores do post. */
     function patchesInside(el) {
         return CFG.patches.filter(function (patch) {
             var node = patch.scope !== 'type' && query(patch.selector);
-            return node && el.contains(node) && !(RT && RT.imagePatch(patch.html));
+            return node && el.contains(node) && !(RT && (RT.imagePatch(patch.html) || RT.cardMark(patch.html)));
         });
     }
 
-    function openModal(title, loading, item) {
+    function openModal(title, loading, item, cards) {
         finishEdit(true);
 
         var modal = { changes: {}, saving: false, masks: item ? patchesInside(item.el) : [] };
@@ -1923,6 +2070,7 @@
                 return;
             }
             modal.post = post;
+            post.pageTexts = RT && item && !modal.masks.length ? pageTexts(item, post) : [];
             body.innerHTML = '';
             if (modal.masks.length) {
                 body.appendChild(make('p', { 'class': 'wn-le-note is-warning' }, 'Este cartão tem alterações antigas feitas só nesta página. Ao guardar, são substituídas pelos dados abaixo.'));
@@ -1954,8 +2102,11 @@
                 return;
             }
             var changes = {};
+            var texts = [];
             Object.keys(modal.changes).forEach(function (key) {
-                if (key.indexOf('meta:') === 0) {
+                if (key.indexOf('page:') === 0) {
+                    texts.push({ one: post.pageTexts[+key.slice(5)], value: modal.changes[key] });
+                } else if (key.indexOf('meta:') === 0) {
                     changes.meta = changes.meta || {};
                     changes.meta[key.slice(5)] = modal.changes[key];
                 } else {
@@ -1971,7 +2122,7 @@
             save.disabled = true;
             save.textContent = 'A guardar…';
 
-            (post.isNew ? create(post, changes) : update(post, changes)).then(reload).catch(function (error) {
+            (post.isNew ? create(post, changes) : update(post, changes, texts)).then(reload).catch(function (error) {
                 modal.saving = false;
                 save.disabled = false;
                 save.textContent = 'Guardar';
@@ -1981,7 +2132,7 @@
 
         function create(post, changes) {
             if (post.isTerm) {
-                return saveTerm(post, changes).then(function (data) {
+                return saveTerm(post, changes, cards).then(function (data) {
                     return { created: data.term.id, isTerm: true, message: 'Item criado.' };
                 });
             }
@@ -1990,6 +2141,7 @@
                 post_type: post.slug,
                 status: 'publish',
                 changes: JSON.stringify(changes),
+                cards: cards,
                 page_path: CFG.pagePath,
                 page_url: CFG.pageUrl
             }).then(function (data) {
@@ -2001,8 +2153,12 @@
             });
         }
 
-        function update(post, changes) {
-            return (post.isTerm ? saveTerm(post, changes) : savePost(post.id, changes)).then(function () {
+        function update(post, changes, texts) {
+            var saving = !Object.keys(changes).length ? Promise.resolve()
+                : (post.isTerm ? saveTerm(post, changes, cards) : savePost(post.id, changes, cards));
+            return saving.then(function () {
+                return eachInTurn(texts, function (text) { return savePageText(text.one, text.value); });
+            }).then(function () {
                 return modal.masks.reduce(function (chain, patch) {
                     return chain.then(function () {
                         return findPatch(patch.selector) ? deletePatch(patch.id) : null;
@@ -2072,6 +2228,10 @@
             fields.push({ key: 'meta:' + field.id, name: field.name || field.id, type: field.type, value: field.value, options: field.options });
         });
 
+        (post.pageTexts || []).forEach(function (one, index) {
+            fields.push({ key: 'page:' + index, name: 'Texto do cartão', type: 'textarea', value: one.text, note: 'Não encontrei o campo deste texto no item: a alteração fica só nesta página. Vazio volta ao texto do tema.' });
+        });
+
         fields.forEach(function (field, index) {
             var id = 'wn-le-f' + index;
             var wrap = body.appendChild(make('div', { 'class': 'wn-le-field', 'data-key': field.key }));
@@ -2082,6 +2242,9 @@
             control.setAttribute('id', id);
             if (!control.matches('input, textarea, select')) {
                 (control.querySelector('[contenteditable]') || control).setAttribute('aria-labelledby', id + '-label');
+            }
+            if (field.note) {
+                wrap.appendChild(make('p', { 'class': 'wn-le-note is-hint' }, field.note));
             }
         });
 

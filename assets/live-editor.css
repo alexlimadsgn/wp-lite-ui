@@ -731,6 +731,10 @@ html.wn-le-active [data-wn-le-editing] {
     color: var(--wn-muted);
 }
 
+#wn-le-ui .wn-le-note.is-hint {
+    margin: 6px 0 0;
+}
+
 #wn-le-ui .wn-le-note.is-warning {
     padding: 10px 12px;
     border-radius: 6px;

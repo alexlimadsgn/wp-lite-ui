@@ -96,6 +96,14 @@ O conteúdo do post e os campos `wysiwyg` usam um editor simples: parágrafo, t�
 
 Um texto com imagens, tabelas, shortcodes, outros blocos ou estilos próprios não se edita aqui, para não perder conteúdo: a janela mostra uma ligação para o painel.
 
+### Textos e imagens que o tema não declara
+
+Muitos temas guardam a descrição de um item num campo próprio, que o WordPress não lista. A janela encontra-o sozinha, comparando o texto que se vê nos cartões com o que está guardado nos itens. O campo aparece também nos itens em que está vazio e na janela "Novo item".
+
+Se um texto do cartão não estiver em nenhum campo (por exemplo, escrito no código do tema), aparece como **Texto do cartão** e a alteração fica só nessa página. Segue o texto original, por isso não passa para outro item se a lista mudar de ordem. Textos repetidos em vários cartões, como "Saber mais", não aparecem.
+
+Uma foto ao lado da lista, que muda com o item ativo, abre o painel desse item quando o mesmo ficheiro também está dentro do cartão.
+
 ## Permissões
 
 Por defeito, só quem tem `manage_options` vê o editor. Para o abrir a editores:

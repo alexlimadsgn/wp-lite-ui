@@ -206,9 +206,38 @@
         }
     }
 
+    /** Texto de um cartão editado só nesta página: a marca diz que texto do tema substitui. */
+    function cardMark(html) {
+        var m = /^\s*<[^>]*\sdata-wn-le-was="([0-9a-f]+)"/.exec(html || '');
+        return m ? m[1] : '';
+    }
+
+    function textHash(el) {
+        return hash(el.textContent.replace(/\s+/g, ' ').trim());
+    }
+
+    /** Segue o texto original: se a lista mudar de ordem, não passa para outro item. */
+    function findCard(patch, mark) {
+        var el = null;
+        try {
+            el = document.querySelector(patch.selector);
+        } catch (e) { /* seletor inválido */ }
+        if (el && textHash(el) === mark) {
+            return el;
+        }
+        var same = Array.prototype.filter.call(patch.tag ? document.getElementsByTagName(patch.tag) : [], function (node) {
+            return textHash(node) === mark;
+        });
+        return same.length === 1 ? same[0] : null;
+    }
+
     function find(patch) {
         if (patch.image) {
             return findImage(patch);
+        }
+        var mark = cardMark(patch.html);
+        if (mark) {
+            return findCard(patch, mark);
         }
         var el = null;
 
@@ -307,6 +336,8 @@
         sources: sources,
         names: names,
         imagePatch: imagePatch,
+        cardMark: cardMark,
+        textHash: textHash,
         swapImage: swapImage,
         run: run,
         applied: applied,
