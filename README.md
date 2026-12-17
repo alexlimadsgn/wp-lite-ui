@@ -8,13 +8,17 @@ A partir da versão 4.0.0 não há painel lateral, código HTML, estilos nem reo
 
 1. Com sessão iniciada, abra uma página do site e clique no lápis à direita (ou Alt+E).
 2. **Textos:** clique num texto e escreva.
-   - Grava sozinho ao sair do texto, com Enter (títulos, links e botões) ou com Ctrl+S.
+   - Grava sozinho ao sair do texto, com Enter (títulos e botões) ou com Ctrl+S.
    - Num parágrafo, Enter muda de linha. Esc cancela.
    - O aviso "Texto guardado" permite **Anular**. Ao reabrir um texto alterado aparece **Repor texto original**.
 3. **Imagens:** clique numa imagem (ou no fundo de uma secção). Abre um painel pequeno, ao lado, para a trocar e mudar o texto alternativo.
    - Numa secção, a troca fica só nesta página. O aviso permite **Anular** e o painel de uma imagem trocada tem **Repor original**.
    - Num item de CPT, o painel diz de que item é a imagem, grava no próprio item e tem a ligação **Abrir item completo no WordPress**.
-4. **Itens de CPT:** passe o rato numa lista.
+4. **Botões e links:** clique num botão ou link. O painel mostra o texto, o endereço e se abre num separador novo.
+   - Aceita endereços completos, páginas do site (`/contactos/`), secções (`#servicos`), emails e telefones. Clicar fora grava; Esc cancela.
+   - Também funciona em ícones com link, como os das redes sociais. A alteração fica só nessa página, mesmo no menu e no rodapé.
+   - Um botão que abre um formulário ou outra ação do tema não tem endereço: edita-se só o texto. Nos cartões de itens, o link vem do próprio item.
+5. **Itens de CPT:** passe o rato numa lista.
    - O **+** azul abre a janela "Novo item".
    - Clicar nos textos de um cartão abre a mesma janela preenchida; clicar na imagem abre só o painel da imagem. Também permite mover o item para o lixo.
    - Depois de guardar, a página recarrega no mesmo ponto, com a edição ligada.

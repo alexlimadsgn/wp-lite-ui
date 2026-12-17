@@ -760,6 +760,11 @@ html.wn-le-active [data-wn-le-editing] {
     color: #c62828;
 }
 
+#wn-le-ui .wn-le-links button.is-plain {
+    color: var(--wn-text);
+    text-decoration: underline;
+}
+
 /* ── Painel da imagem ────────────────────────────────────────────── */
 
 #wn-le-ui #wn-le-panel {

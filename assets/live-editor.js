@@ -7,6 +7,7 @@
  *     os campos; o botão + cria um item novo na mesma janela.
  *  3. Imagens (<img> e fundos): clicar abre um painel pequeno só da imagem, que
  *     grava no campo do item a que ela pertence ou, nas secções, só nesta página.
+ *  4. Botões e links: clicar abre um painel pequeno com o texto e o endereço.
  */
 (function () {
     'use strict';
@@ -676,6 +677,7 @@
 
     function exitMode() {
         finishEdit(true);
+        commitPanel();
         closePanel();
         state.active = false;
         state.hover = null;
@@ -769,10 +771,12 @@
             }
             var text = textTarget(stack[i]);
             if (text) {
-                return { kind: 'text', el: text.el, textNode: text.textNode };
+                var target = { kind: 'text', el: text.el, textNode: text.textNode };
+                var link = linkOf(text.el, stack);
+                return link ? { kind: 'text', el: link, link: link, text: target } : target;
             }
         }
-        return imageTarget(top, stack, x, y) || emptySpotTarget(top);
+        return imageTarget(top, stack, x, y) || emptySpotTarget(top) || iconLink(top);
     }
 
     /* ── Imagens ────────────────────────────────────────────────────── */
@@ -1345,6 +1349,13 @@
         }
     }
 
+    /** Sair do painel clicando fora grava o que se escreveu, como nos textos. */
+    function commitPanel() {
+        if (state.panel && state.panel.commit) {
+            state.panel.commit();
+        }
+    }
+
     function closePanel() {
         var panel = state.panel;
         if (!panel || panel.saving) {
@@ -1359,6 +1370,232 @@
         ui.panel.hidden = true;
         ui.panel.innerHTML = '';
         sync();
+    }
+
+    /* ── Painel de botões e links ───────────────────────────────────── */
+
+    /** O link a que pertence um texto, ou o que está sob o rato no meio de um parágrafo. */
+    function linkOf(el, stack) {
+        var link = el.closest('a[href]') || stack.filter(function (node) {
+            return node.tagName === 'A' && node.hasAttribute('href') && el.contains(node);
+        })[0] || null;
+        // O título de um post com link: o texto é do post e o endereço é automático.
+        return link && !bindingOf(el) ? link : null;
+    }
+
+    /** Link só com um ícone (redes sociais, WhatsApp). Setas e separadores do tema ficam de fora. */
+    function iconLink(top) {
+        var link = top.closest('a[href]');
+        return link && !/^\s*(#|javascript:|$)/i.test(link.getAttribute('href')) && isVisible(link)
+            ? { kind: 'text', el: link, link: link } : null;
+    }
+
+    /** Aceita páginas do site, #secções, endereços, emails e telefones. Devolve '' se não servir. */
+    function cleanHref(value) {
+        var href = value.trim();
+        if (/^(javascript|data|vbscript):/i.test(href.replace(/[\s\u0000-\u001f]+/g, ''))) {
+            return '';
+        }
+        if (/^[^\s@\/:]+@[^\s@\/]+\.[a-z]+$/i.test(href)) {
+            return 'mailto:' + href;
+        }
+        if (/^\+?\d[\d\s().-]{6,}$/.test(href)) {
+            return 'tel:' + href.replace(/[^\d+]/g, '');
+        }
+        return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}([\/?#:]|$)/i.test(href) ? 'https://' + href : href;
+    }
+
+    /** Os textos do link, se forem um só (alguns temas repetem-no para o animar). */
+    function linkTexts(link) {
+        var walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+        var nodes = [];
+        while (walker.nextNode()) {
+            if (/\S/.test(walker.currentNode.nodeValue) && !walker.currentNode.parentElement.closest('svg, style, script')) {
+                nodes.push(walker.currentNode);
+            }
+        }
+        return nodes.every(function (node) { return norm(node.nodeValue) === norm(nodes[0].nodeValue); }) ? nodes : [];
+    }
+
+    function openLinkPanel(target, x, y) {
+        finishEdit(true);
+        closePanel();
+
+        var link = target.link;
+        var selector = selectorFor(link);
+        var edit = { el: link, selector: selector, outer: link.outerHTML, patch: findPatch(selector) };
+        var texts = linkTexts(link);
+        var before = {
+            text: texts.length ? texts[0].nodeValue.replace(/\s+/g, ' ').trim() : '',
+            href: link.getAttribute('href') || '',
+            blank: link.getAttribute('target') === '_blank'
+        };
+        var panel = { target: target, saving: false, commit: commit };
+        state.panel = panel;
+        state.hover = target;
+
+        ui.panel.innerHTML = '';
+        var head = ui.panel.appendChild(make('header'));
+        head.appendChild(make('h2', { id: 'wn-le-panel-title' }, 'Botão ou link'));
+        var close = head.appendChild(make('button', { type: 'button', 'class': 'wn-le-x', 'aria-label': 'Fechar' }));
+        close.innerHTML = ICON.close;
+        close.addEventListener('click', closePanel);
+        var body = ui.panel.appendChild(make('div', { 'class': 'wn-le-panel-body' }));
+
+        var text = texts.length ? row('Texto', make('input', { 'class': 'wn-le-input', type: 'text' })) : null;
+        if (text) {
+            text.value = before.text;
+        }
+        var href = row('Link', make('input', { 'class': 'wn-le-input', type: 'text', inputmode: 'url', spellcheck: 'false', placeholder: 'https://…, /pagina/ ou #seccao' }));
+        href.value = before.href;
+        var blank = row('Novo separador', make('input', { type: 'checkbox', 'class': 'wn-le-switch', role: 'switch' }));
+        blank.checked = before.blank;
+
+        if (link.closest(SITE_PARTS)) {
+            body.appendChild(make('p', { 'class': 'wn-le-note' }, 'Está no menu, cabeçalho ou rodapé: a alteração fica só nesta página. Para mudar em todo o site, use o painel do WordPress.'));
+        }
+        var actions = body.appendChild(make('div', { 'class': 'wn-le-panel-actions' }));
+        button('Guardar', ' is-primary', function () {
+            if (commit()) {
+                closePanel();
+            }
+        });
+        if (edit.patch) {
+            button('Repor original', '', restore);
+        } else {
+            button('Cancelar', '', closePanel);
+        }
+        var links = body.appendChild(make('div', { 'class': 'wn-le-links' }));
+        var open = links.appendChild(make('a', { target: '_blank', rel: 'noopener' }, 'Abrir link ↗'));
+        href.addEventListener('input', showOpen);
+        showOpen();
+        if (!text && target.text) {
+            var inline = links.appendChild(make('button', { type: 'button', 'class': 'is-plain' }, 'Editar o texto'));
+            inline.addEventListener('click', function () {
+                commit();
+                closePanel();
+                startEdit(target.text, x, y);
+            });
+        }
+
+        ui.panel.hidden = false;
+        sync();
+        href.focus({ preventScroll: true });
+        href.select();
+
+        function row(label, control) {
+            var wrap = body.appendChild(make('label', { 'class': 'wn-le-row' }));
+            wrap.appendChild(make('span', null, label));
+            control.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    if (commit()) {
+                        closePanel();
+                    }
+                }
+            });
+            return wrap.appendChild(control);
+        }
+
+        function button(label, cls, run) {
+            actions.appendChild(make('button', { type: 'button', 'class': 'wn-le-btn' + cls }, label)).addEventListener('click', run);
+        }
+
+        function showOpen() {
+            var value = cleanHref(href.value);
+            open.hidden = !value || value === '#';
+            open.setAttribute('href', value || '#');
+        }
+
+        /** Grava se algo mudou. Devolve false se houver um erro por corrigir. */
+        function commit() {
+            var next = {
+                text: text ? text.value.replace(/\s+/g, ' ').trim() : '',
+                href: href.value.trim() === before.href ? before.href : cleanHref(href.value),
+                blank: blank.checked
+            };
+            if (next.text === before.text && next.href === before.href && next.blank === before.blank) {
+                return true;
+            }
+            if (!next.href || (text && !next.text)) {
+                showError(new Error(!next.href ? 'Escreva um link válido. A alteração não foi guardada.' : 'O texto não pode ficar vazio. A alteração não foi guardada.'));
+                return false;
+            }
+            panel.commit = null;
+            saveLink(edit, texts, next);
+            return true;
+        }
+
+        function restore() {
+            if (edit.patch.scope === 'type' && !window.confirm('Este botão está aplicado a todas as páginas deste tipo. Repor o original em todas?')) {
+                return;
+            }
+            panel.commit = null;
+            enqueue(function () {
+                return deletePatch(edit.patch.id);
+            }).then(function () {
+                return reload({ message: 'Botão original reposto.' });
+            }).catch(showError);
+        }
+    }
+
+    /** Muda o link na página, sem substituir o elemento, e grava-o como edição. */
+    function saveLink(edit, texts, next) {
+        var link = edit.el;
+        var oldTexts = texts.map(function (node) { return node.nodeValue; });
+        var oldAttrs = ['href', 'target', 'rel'].map(function (name) { return [name, link.getAttribute(name)]; });
+        var wasBlank = link.getAttribute('target') === '_blank';
+
+        texts.forEach(function (node) {
+            node.nodeValue = /^\s*/.exec(node.nodeValue)[0] + next.text + /\s*$/.exec(node.nodeValue)[0];
+        });
+        link.setAttribute('href', next.href);
+        if (next.blank && !wasBlank) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener');
+        } else if (!next.blank && wasBlank) {
+            link.removeAttribute('target');
+        }
+        edit.html = link.outerHTML;
+        send();
+
+        function send() {
+            // O servidor apaga as edições de textos dentro do link: passam a estar nesta.
+            var inner = CFG.patches.filter(function (patch) {
+                return patch.scope !== 'type' && patch.selector.indexOf(edit.selector + ' > ') === 0;
+            });
+            enqueue(function () {
+                return savePatch(edit, edit.html, edit.patch ? edit.patch.scope : 'page').then(function (patch) {
+                    inner.forEach(function (other) { dropPatch(other.id); });
+                    var actions = [{ label: 'Anular', run: function () { undo(patch, inner.length); } }];
+                    if (CFG.template && patch.scope !== 'type') {
+                        actions.push({ label: 'Aplicar a todos: ' + CFG.template.label, run: function () { applyToAll(edit, patch); } });
+                    }
+                    toast('Botão guardado.', 'success', actions);
+                });
+            }).then(function () {
+                setFailed(edit, false);
+            }, function (error) {
+                setFailed(edit, true);
+                toast(error.message, 'error', [{ label: 'Tentar de novo', run: send }], 15000);
+            });
+        }
+
+        function undo(patch, hadInner) {
+            texts.forEach(function (node, index) { node.nodeValue = oldTexts[index]; });
+            oldAttrs.forEach(function (attr) {
+                if (attr[1] === null) {
+                    link.removeAttribute(attr[0]);
+                } else {
+                    link.setAttribute(attr[0], attr[1]);
+                }
+            });
+            enqueue(function () {
+                return edit.patch || hadInner ? savePatch(edit, edit.outer, edit.patch ? edit.patch.scope : 'page') : deletePatch(patch.id);
+            }).then(function () {
+                toast('Alteração anulada.', 'success');
+            }, showError);
+        }
     }
 
     /** Ao lado da imagem, do lado em que houver espaço; sem espaço, por cima dela. */
@@ -1451,6 +1688,7 @@
             return;
         }
         var target = targetAt(event.clientX, event.clientY);
+        commitPanel();
         closePanel();
         if (target || state.panel) {
             event.preventDefault();
@@ -1462,6 +1700,8 @@
                 openItem(target);
             } else if (target.kind === 'image') {
                 openPanel(target);
+            } else if (target.link) {
+                openLinkPanel(target, event.clientX, event.clientY);
             } else {
                 startEdit(target, event.clientX, event.clientY);
             }
@@ -2625,14 +2865,7 @@
         }
 
         function applyLink() {
-            var href = url.value.trim();
-            if (/^(javascript|data|vbscript):/i.test(href)) {
-                href = '';
-            } else if (/^[^\s@\/]+@[^\s@\/]+\.[a-z]+$/i.test(href)) {
-                href = 'mailto:' + href;
-            } else if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(href)) {
-                href = 'https://' + href;
-            }
+            var href = cleanHref(url.value);
             linkRow.hidden = true;
             run(href ? 'createLink' : 'unlink', href);
         }
@@ -2768,6 +3001,7 @@
                 return;
             }
             finishEdit(true);
+            commitPanel();
             if (state.pending || state.failed || (state.modal && Object.keys(state.modal.changes).length)) {
                 event.preventDefault();
                 event.returnValue = '';
