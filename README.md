@@ -11,11 +11,12 @@ A partir da versão 4.0.0 não há painel lateral, código HTML, estilos nem reo
    - Grava sozinho ao sair do texto, com Enter (títulos, links e botões) ou com Ctrl+S.
    - Num parágrafo, Enter muda de linha. Esc cancela.
    - O aviso "Texto guardado" permite **Anular**. Ao reabrir um texto alterado aparece **Repor texto original**.
-3. **Imagens das secções:** clique numa imagem (ou no fundo de uma secção) e escolha outra na Biblioteca de Média.
-   - Grava logo, só nesta página. O aviso permite **Anular**; ao passar o rato numa imagem trocada aparece **Repor imagem original**.
+3. **Imagens:** clique numa imagem (ou no fundo de uma secção). Abre um painel pequeno, ao lado, para a trocar e mudar o texto alternativo.
+   - Numa secção, a troca fica só nesta página. O aviso permite **Anular** e o painel de uma imagem trocada tem **Repor original**.
+   - Num item de CPT, o painel diz de que item é a imagem, grava no próprio item e tem a ligação **Abrir item completo no WordPress**.
 4. **Itens de CPT:** passe o rato numa lista.
    - O **+** azul abre a janela "Novo item".
-   - Clicar num cartão abre a mesma janela preenchida. Também permite mover o item para o lixo.
+   - Clicar nos textos de um cartão abre a mesma janela preenchida; clicar na imagem abre só o painel da imagem. Também permite mover o item para o lixo.
    - Depois de guardar, a página recarrega no mesmo ponto, com a edição ligada.
 
 Os links não navegam enquanto a edição está ligada. Setas de sliders, separadores e acordeões sem texto próprio continuam a funcionar.
@@ -57,11 +58,19 @@ Num single, `data-wn-field` liga um texto ao campo do post:
 - Se a página mudar e a imagem original já não estiver no mesmo sítio, a troca segue essa imagem ou deixa de se aplicar. Nos fundos conta só a posição.
 - A troca é feita no navegador: a imagem antiga pode aparecer por instantes.
 
-### Imagens de um single
+### Imagens dos itens (cartões e singles)
 
-Na página de um post, clicar numa imagem abre a janela desse post, já no campo da imagem. Se o tema mostrar uma imagem provisória, a janela indica o primeiro campo de imagem vazio (normalmente a imagem destacada). Se for uma imagem fixa do tema, **Trocar só nesta página** muda-a sem mexer no post. Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
+O painel descobre em que campo está a imagem clicada e troca-a aí. Funciona com a imagem destacada, com campos Meta Box e ACF e com campos criados pelo tema, guardados como ID ou como endereço da imagem, sem ser preciso declará-los.
 
-Quando o post tem um campo de imagem vazio, o topo da página (a secção com o título) mostra **Adicionar imagem**, que abre a janela nesse campo. Se houver vários vazios, escolhe primeiro o que tiver no nome banner, hero, capa, fundo ou parecido e depois a imagem destacada. A imagem só aparece se o tema mostrar esse campo.
+- Quando a imagem falta e o tema mostra um ícone, clicar nele abre o painel com os campos vazios. Se houver mais do que um campo possível, **Campo** permite escolher.
+- Um campo do tema que nenhum item do mesmo tipo tenha preenchido pode não ser encontrado. Escolha essa imagem uma vez no painel do WordPress; a partir daí já se troca aqui.
+- Ficam de fora imagens guardadas dentro de um conjunto de dados (por exemplo, galerias do ACF ou grupos clonados).
+- O texto alternativo é o do ficheiro na Biblioteca, por isso muda em todos os sítios que o usem.
+- Um ícone sem imagem só se reconhece se for um SVG embutido ou se o bloco tiver na classe `image`, `thumb`, `foto` ou parecido. Noutros casos, use `data-wn-image`.
+
+Num single, uma imagem fixa do tema pode trocar-se **Só nesta página**. Ficam de fora o cabeçalho, o rodapé, os menus, as imagens com menos de 80 px e as que são links para outras páginas.
+
+Quando o post tem um campo de imagem vazio, o topo da página (a secção com o título) mostra **Adicionar imagem**. Se houver vários vazios, sugere primeiro o que tiver no nome banner, hero, capa, fundo ou parecido. A imagem só aparece se o tema mostrar esse campo.
 
 Para indicar outro sítio, marque o template com o campo (`thumbnail` ou `meta:id_do_campo`). O elemento tem de existir na página mesmo sem imagem:
 

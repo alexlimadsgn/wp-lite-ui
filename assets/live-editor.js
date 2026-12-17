@@ -3,10 +3,10 @@
  *
  * Três tarefas, sem painel lateral:
  *  1. Textos: clicar e escrever no próprio sítio; grava ao sair do texto.
- *  2. Itens de CPT e categorias: clicar num cartão abre a janela com os campos;
- *     o botão + cria um item novo na mesma janela. Num single, as imagens abrem
- *     a janela do próprio post.
- *  3. Imagens das secções (<img> e fundos): clicar escolhe outra na Biblioteca.
+ *  2. Itens de CPT e categorias: clicar nos textos de um cartão abre a janela com
+ *     os campos; o botão + cria um item novo na mesma janela.
+ *  3. Imagens (<img> e fundos): clicar abre um painel pequeno só da imagem, que
+ *     grava no campo do item a que ela pertence ou, nas secções, só nesta página.
  */
 (function () {
     'use strict';
@@ -29,6 +29,7 @@
         postIds: [],
         spots: [],            // sítios sem imagem num single
         modal: null,
+        panel: null,          // painel da imagem aberto
         queue: Promise.resolve(),
         pending: 0,
         failed: 0,
@@ -542,6 +543,7 @@
             '<div id="wn-le-chip" hidden><button type="button">Repor texto original</button></div>' +
             '<div id="wn-le-plus"></div>' +
             '<div id="wn-le-bar" role="status" hidden><strong>Clique para editar</strong><i aria-hidden="true">·</i><span></span></div>' +
+            '<div id="wn-le-panel" role="dialog" aria-labelledby="wn-le-panel-title" tabindex="-1" hidden></div>' +
             '<div id="wn-le-modal" hidden></div>' +
             '<div id="wn-le-toasts" aria-live="polite"></div>';
         document.body.appendChild(root);
@@ -552,6 +554,7 @@
         ui.plus   = root.querySelector('#wn-le-plus');
         ui.bar    = root.querySelector('#wn-le-bar');
         ui.status = ui.bar.querySelector('span');
+        ui.panel  = root.querySelector('#wn-le-panel');
         ui.modal  = root.querySelector('#wn-le-modal');
         ui.toasts = root.querySelector('#wn-le-toasts');
     }
@@ -597,12 +600,11 @@
                 return;
             }
             var target = state.edit ? state.edit.el : (state.hover && state.hover.el);
-            var image = !state.edit && state.hover && state.hover.kind === 'image' ? state.hover.image : null;
-            var add = !state.edit && state.hover && state.hover.add;
+            var add = !state.edit && !state.panel && state.hover && state.hover.add;
             if (!state.edit) {
-                ui.chip.hidden = !(add || (image && imagePatchOf(image)));
+                ui.chip.hidden = !add;
             }
-            ui.chip.firstChild.textContent = add ? 'Adicionar imagem' : (image ? 'Repor imagem original' : 'Repor texto original');
+            ui.chip.firstChild.textContent = add ? 'Adicionar imagem' : 'Repor texto original';
             if (target && document.contains(target)) {
                 var rect = target.getBoundingClientRect();
                 var pad = state.edit || state.hover.kind === 'text' ? 4 : 0;
@@ -610,12 +612,15 @@
                 ui.frame.style.width = (rect.width + pad * 2) + 'px';
                 ui.frame.style.height = (rect.height + pad * 2) + 'px';
                 ui.frame.className = 'is-visible is-' + (state.edit ? 'editing' : state.hover.kind);
-                if (image || add) {
+                if (add) {
                     // Dentro da imagem, para o rato lá chegar sem sair dela; à direita, longe dos textos.
                     ui.chip.style.transform = 'translate(' + Math.max(8, rect.right - ui.chip.offsetWidth - 8) + 'px,' + Math.max(40, rect.top + 8) + 'px)';
                 } else if (!ui.chip.hidden) {
                     var top = rect.top - 40;
                     ui.chip.style.transform = 'translate(' + Math.max(8, rect.left - 4) + 'px,' + (top < 8 ? rect.bottom + 10 : top) + 'px)';
+                }
+                if (state.panel) {
+                    placePanel(rect);
                 }
             } else {
                 ui.frame.className = '';
@@ -647,10 +652,10 @@
             if (!list.button) {
                 return;
             }
-            var item = state.hover && state.hover.list === list ? state.hover : list.items[list.items.length - 1];
+            var item = state.hover && state.hover.list === list ? state.hover.item || state.hover : list.items[list.items.length - 1];
             var rect = (item ? item.el : list.el).getBoundingClientRect();
             var onScreen = rect.width > 2 && rect.bottom > 0 && rect.bottom < window.innerHeight + 20;
-            list.button.style.display = onScreen && !state.edit ? '' : 'none';
+            list.button.style.display = onScreen && !state.edit && !state.panel ? '' : 'none';
             list.button.style.transform = 'translate(' + (rect.left + rect.width / 2 - 13) + 'px,' + (rect.bottom - 13) + 'px)';
         });
     }
@@ -671,6 +676,7 @@
 
     function exitMode() {
         finishEdit(true);
+        closePanel();
         state.active = false;
         state.hover = null;
         state.lists = [];
@@ -749,7 +755,7 @@
         }
         var item = findItem(state.items, top);
         if (item) {
-            return item;
+            return cardImage(item, stack, x, y) || item;
         }
         // Clicar mesmo na imagem nunca edita o texto que está ao lado dela.
         var direct = top.tagName === 'IMG' ? imageTarget(top, stack, x, y) : null;
@@ -780,39 +786,31 @@
      * elementos com data-wn-image. Só contam quando o post tem o campo vazio,
      * porque sem imagem o tema não deixa nenhum sinal na página.
      */
-    function findEmptySpots(post) {
-        var empty = emptyImageKeys(post);
+    function findEmptySpots(info) {
+        var empty = info.empty.map(function (option) { return option.key; });
         var spots = Array.prototype.filter.call(document.querySelectorAll('[data-wn-image]'), function (el) {
-            return empty.indexOf(el.getAttribute('data-wn-image')) !== -1 && !isOwnUI(el);
+            return keyOf(el) && !isOwnUI(el) && !findItem(state.items, el);
         }).map(function (el) {
-            return { el: el, key: el.getAttribute('data-wn-image') };
+            return { el: el, key: keyOf(el) };
         });
         var marked = spots.map(function (spot) { return spot.key; });
         var free = empty.filter(function (key) { return marked.indexOf(key) === -1; });
-        var hero = free.length ? heroOf(post) : null;
+        var hero = free.length ? heroOf(info.title) : null;
         if (hero && !hasImage(hero) && !hero.querySelector('[data-wn-image]')) {
             spots.push({ el: hero, key: free[0] });
         }
         return spots;
-    }
 
-    /** Campos de imagem vazios; primeiro os que, pelo nome, são do topo da página. */
-    function emptyImageKeys(post) {
-        var keys = post.supports.thumbnail && !post.thumbnail ? ['thumbnail'] : [];
-        var top = [];
-        post.fields.forEach(function (field) {
-            if (!/^(single_image|image_advanced)$/.test(field.type) || (Array.isArray(field.value) ? field.value.length : field.value)) {
-                return;
-            }
-            var isTop = /banner|hero|capa|cover|fundo|background|topo|cabe[cç]alho|header/i.test(field.id + ' ' + field.name);
-            (isTop ? top : keys).push('meta:' + field.id);
-        });
-        return top.concat(keys);
+        /** "meta:banner" serve também para um campo que o servidor encontrou sem estar declarado. */
+        function keyOf(el) {
+            var key = el.getAttribute('data-wn-image');
+            return [key, key.replace(/^meta:/, 'raw:')].filter(function (k) { return empty.indexOf(k) !== -1; })[0] || '';
+        }
     }
 
     /** A secção a toda a largura que tem o título do post. */
-    function heroOf(post) {
-        var name = norm(post.title);
+    function heroOf(postTitle) {
+        var name = norm(postTitle);
         var title = name && Array.prototype.filter.call(document.querySelectorAll('h1, .entry-title, .wp-block-post-title, .product_title'), function (node) {
             return norm(node.textContent) === name && isShown(node) && !node.closest(SITE_PARTS);
         })[0];
@@ -843,8 +841,8 @@
         if (!RT || !CFG.singleType || !canPickMedia()) {
             return;
         }
-        loadPost(parseInt(CFG.postId, 10)).then(function (post) {
-            state.spots = state.active ? findEmptySpots(post) : [];
+        loadImageInfo(pageOwner(), [], 'single').then(function (info) {
+            state.spots = state.active ? findEmptySpots(info) : [];
             state.spots.forEach(function (spot) {
                 spot.el.classList.add('wn-le-spot');
             });
@@ -863,29 +861,12 @@
             return null;
         }
         var spot = state.spots.filter(function (other) { return other.el.contains(top); })[0];
-        return spot ? { kind: 'item', el: spot.el, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, add: spot.key } : null;
+        return spot ? { kind: 'image', el: spot.el, image: null, owner: pageOwner(), add: spot.key } : null;
     }
 
-    /** Mostra na janela o campo vazio do sítio em que se clicou. */
-    function showEmptyField(body, key) {
-        var field = Array.prototype.filter.call(body.querySelectorAll('.wn-le-field'), function (wrap) {
-            return wrap.getAttribute('data-key') === key;
-        })[0];
-        if (!field) {
-            return false;
-        }
-        field.appendChild(make('p', { 'class': 'wn-le-note' }, 'Escolha a imagem e clique em Guardar. Aparece onde o tema mostra este campo.'));
-        highlightField(field);
-        return true;
-    }
-
-    function highlightField(field) {
-        field.classList.add('is-target');
-        field.scrollIntoView({ block: 'center' });
-        var button = field.querySelector('button:not([disabled])');
-        if (button) {
-            button.focus({ preventScroll: true });
-        }
+    /** O post do single aberto. */
+    function pageOwner() {
+        return { id: parseInt(CFG.postId, 10), type: CFG.singleType };
     }
 
     /** A imagem que se vê sob o rato, em <img> ou em fundo CSS. */
@@ -893,6 +874,12 @@
         if (!RT || top.ownerSVGElement || top.closest('svg, button, [role="button"], label, input, select, textarea, iframe, video, ' + SITE_PARTS)) {
             return null;
         }
+        var found = imageAt(stack, x, y);
+        return found && imageFor(found.el, found.bg, top);
+    }
+
+    /** A primeira imagem visível na pilha de elementos sob o rato. */
+    function imageAt(stack, x, y) {
         // Imagens com pointer-events: none não aparecem em elementsFromPoint.
         var hidden = Array.prototype.filter.call(document.images, function (img) {
             var rect = img.getBoundingClientRect();
@@ -906,10 +893,10 @@
             var css = window.getComputedStyle(node);
             var img = node.tagName === 'IMG' ? node : hidden.filter(function (other) { return node.contains(other); })[0];
             if (img) {
-                return imageFor(img, false, top);
+                return { el: img, bg: false };
             }
             if (css.backgroundImage.indexOf('url(') !== -1 && RT.sources(node, true).length && isShown(node)) {
-                return imageFor(node, true, top);
+                return { el: node, bg: true };
             }
             // Um bloco opaco tapa o que está por baixo.
             if (/^(IFRAME|VIDEO|CANVAS)$/.test(node.tagName) || isOpaque(css)) {
@@ -936,7 +923,7 @@
         return parts.length >= 3 && (parts.length < 4 || parts[3] > 0.9) && parseFloat(css.opacity) > 0.9;
     }
 
-    /** Num single, a imagem abre a janela do post; nas outras páginas, troca-se no próprio sítio. */
+    /** Num single, a imagem é do post; nas outras páginas, troca-se só nessa página. */
     function imageFor(el, bg, top) {
         var hover = state.hover;
         var rect = el.getBoundingClientRect();
@@ -956,7 +943,7 @@
         var image = { el: el, bg: bg };
         if (CFG.singleType && !imagePatchOf(image)) {
             return isPostImage(el, rect)
-                ? { kind: 'item', el: el, id: parseInt(CFG.postId, 10), list: { type: CFG.singleType }, image: image }
+                ? { kind: 'image', el: el, image: image, owner: pageOwner() }
                 : null;
         }
         return canPickMedia() && rect.width >= 40 && rect.height >= 40 ? { kind: 'image', el: el, image: image } : null;
@@ -985,8 +972,7 @@
         return patch && RT.imagePatch(patch.html) ? patch : null;
     }
 
-    function pickImage(image) {
-        finishEdit(true);
+    function pickImage(done) {
         var frame = window.wp.media({
             title: 'Trocar imagem',
             library: { type: 'image' },
@@ -996,7 +982,7 @@
         frame.on('select', function () {
             var att = frame.state().get('selection').toJSON()[0];
             if (att) {
-                changeImage(image, { url: sizeFor(att, image.el), alt: att.alt || '' });
+                done(att);
             }
         });
         frame.open();
@@ -1015,13 +1001,12 @@
         return sizes.length ? sizes[0].url : att.url;
     }
 
-    function changeImage(image, chosen) {
+    function changeImage(image, chosen, message) {
         var old = imagePatchOf(image);
         var from = old ? RT.imagePatch(old.html).from : (RT.names(image.el, image.bg)[0] || '');
-        var edit = { el: image.el, selector: imageSelector(image), outer: image.el.outerHTML, patch: old };
+        var edit = { el: image.el, selector: imageSelector(image), outer: image.el.outerHTML, patch: old, message: message || 'Imagem trocada.' };
         edit.html = make('img', { 'data-wn-le-image': image.bg ? 'bg' : 'img', 'data-from': from, src: chosen.url, alt: chosen.alt }).outerHTML;
         edit.restore = RT.swapImage(image.el, { bg: image.bg, from: from, url: chosen.url, alt: chosen.alt });
-        state.hover = null;
         sync();
         saveImage(edit, from);
     }
@@ -1043,7 +1028,7 @@
                 if (CFG.template && from && patch.scope !== 'type') {
                     actions.push({ label: 'Aplicar a todos: ' + CFG.template.label, run: function () { applyToAll(edit, patch); } });
                 }
-                toast('Imagem trocada.', 'success', actions);
+                toast(edit.message, 'success', actions);
             });
         }).then(function () {
             setFailed(edit, false);
@@ -1065,58 +1050,321 @@
         }).catch(showError);
     }
 
-    /** Nome do ficheiro sem tamanho, "-scaled" nem a extensão extra dos conversores (.jpg.webp). */
-    function imageKey(src) {
-        return /^data:/.test(src || '') ? '' : fileStem(src).replace(/\.(jpe?g|png)$/i, '').replace(/-(scaled|\d+x\d+)$/, '');
+    /* ── Painel da imagem ───────────────────────────────────────────── */
+
+    var PAGE_KEY = 'page'; // "Só nesta página": troca guardada como edição da página
+
+    function ownerParams(owner) {
+        return isTax(owner.type) ? { term_id: String(owner.id) } : { post_id: String(owner.id) };
     }
 
-    /** Mostra na janela o campo da imagem clicada; se for uma imagem provisória do tema, o primeiro vazio. */
-    function showImageField(body, post, image) {
-        var keys = RT.sources(image.el, image.bg).concat(image.el.currentSrc || '').map(imageKey).filter(Boolean);
-        var fields = Array.prototype.filter.call(body.querySelectorAll('.wn-le-field'), function (wrap) {
-            return wrap.querySelector('.wn-le-images');
+    /** Campos onde se pode gravar a imagem: os que a têm e os vazios. */
+    function loadImageInfo(owner, urls, place) {
+        return postAjax(Object.assign({ action: 'wn_le_image_info', urls: JSON.stringify(urls), place: place }, ownerParams(owner)));
+    }
+
+    function imageUrls(image) {
+        return RT.sources(image.el, image.bg).concat(image.bg ? [] : image.el.currentSrc || []).filter(function (url) {
+            return url && !/^data:/i.test(url);
         });
-        var found = fields.filter(function (wrap) {
-            return Array.prototype.some.call(wrap.querySelectorAll('.wn-le-image img'), function (thumb) {
-                return keys.indexOf(imageKey(thumb.getAttribute('src'))) !== -1;
-            });
-        })[0];
-        var empty = found ? null : fields.filter(function (wrap) {
-            return !wrap.querySelector('.wn-le-image');
-        })[0];
-        var field = found || empty;
-        var swap = null;
-        if (!found && canPickMedia()) {
-            // Imagem fixa do tema: não pertence ao post, troca-se só nesta página.
-            swap = make('button', { type: 'button', 'class': 'wn-le-btn' }, 'Trocar só nesta página');
-            swap.addEventListener('click', function () {
-                closeModal();
-                if (!state.modal) {
-                    pickImage(image);
+    }
+
+    /**
+     * Janela pequena ao lado da imagem clicada. Num item de CPT ou categoria grava
+     * no campo do item; nas outras imagens, só nesta página.
+     */
+    function openPanel(target) {
+        finishEdit(true);
+        closePanel();
+
+        var owner = target.owner || null;
+        var image = target.image || null;
+        var patch = image && imagePatchOf(image);
+        var panel = { target: target, saving: false };
+        state.panel = panel;
+        state.hover = target;
+
+        ui.panel.innerHTML = '';
+        var head = ui.panel.appendChild(make('header'));
+        var titles = head.appendChild(make('div'));
+        titles.appendChild(make('h2', { id: 'wn-le-panel-title' }, 'Imagem'));
+        var close = head.appendChild(make('button', { type: 'button', 'class': 'wn-le-x', 'aria-label': 'Fechar' }));
+        close.innerHTML = ICON.close;
+        close.addEventListener('click', closePanel);
+        var body = ui.panel.appendChild(make('div', { 'class': 'wn-le-panel-body' }));
+        ui.panel.hidden = false;
+        ui.panel.focus({ preventScroll: true });
+
+        // Uma imagem já trocada só nesta página continua a ser da página.
+        if (!owner || patch) {
+            paint([pageOption()]);
+            return;
+        }
+
+        body.appendChild(make('p', { 'class': 'wn-le-note' }, 'A carregar…'));
+        sync();
+        loadImageInfo(owner, image ? imageUrls(image) : [], target.item ? 'card' : 'single').then(function (info) {
+            if (state.panel !== panel) {
+                return;
+            }
+            panel.info = info;
+            titles.appendChild(make('p', { title: info.title }, 'De: ' + info.title));
+            var asked = function (option) { return !!target.add && option.key === target.add; };
+            var options = info.found
+                .concat(info.empty.filter(asked))
+                .concat(info.empty.filter(function (option) { return !asked(option); }));
+            // Uma imagem fixa do tema não está em nenhum campo. Um fundo num cartão não se
+            // troca só na página: passaria para outro item quando a lista mudasse de ordem.
+            if (image && !info.found.length && !(image.bg && target.item)) {
+                options.push(pageOption());
+            }
+            paint(options);
+        }).catch(function (error) {
+            if (state.panel === panel) {
+                body.innerHTML = '';
+                body.appendChild(make('p', { 'class': 'wn-le-note is-warning' }, error.message));
+                sync();
+            }
+        });
+
+        function pageOption() {
+            return { key: PAGE_KEY, label: 'Só nesta página', url: imageUrls(image)[0] || '', alt: image.bg ? '' : image.el.getAttribute('alt') || '' };
+        }
+
+        function paint(options, chosen) {
+            var option = chosen || options[0];
+            var info = panel.info;
+            var isPage = !!option && option.key === PAGE_KEY;
+            var actions = make('div', { 'class': 'wn-le-panel-actions' });
+            body.innerHTML = '';
+
+            if (option) {
+                var preview = body.appendChild(make('button', { type: 'button', 'class': 'wn-le-preview', 'aria-label': option.url ? 'Trocar imagem' : 'Escolher imagem' }));
+                if (option.url) {
+                    preview.appendChild(make('img', { src: option.url, alt: '' }));
+                } else {
+                    preview.innerHTML = ICON.plus;
+                    preview.appendChild(make('span', null, 'Sem imagem'));
+                }
+                preview.disabled = !canPickMedia();
+                preview.addEventListener('click', function () { choose(option); });
+            }
+
+            if (options.length > 1) {
+                var select = row('Campo', make('select', { 'class': 'wn-le-input' }));
+                options.forEach(function (other, index) {
+                    select.appendChild(make('option', { value: String(index) }, other.label + (other.url || other.key === PAGE_KEY ? '' : ' (vazio)')));
+                });
+                select.value = String(options.indexOf(option));
+                select.addEventListener('change', function () {
+                    paint(options, options[+select.value]);
+                    body.querySelector('select').focus({ preventScroll: true });
+                });
+            } else if (option && !isPage) {
+                row('Campo', make('span', { 'class': 'wn-le-value', title: option.label }, option.label));
+            }
+
+            // Um ficheiro que o campo guarda só como endereço não tem texto alternativo próprio.
+            if (option && option.url && (isPage ? !image.bg : /^\d+$/.test(option.value))) {
+                var alt = row('Texto alt', make('input', { 'class': 'wn-le-input', type: 'text', placeholder: 'Descreva a imagem' }));
+                alt.value = option.alt || '';
+                alt.addEventListener('change', function () { saveAlt(option, alt.value.trim()); });
+                alt.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        alt.blur();
+                    }
+                });
+            }
+
+            if (info && !option) {
+                body.appendChild(make('p', { 'class': 'wn-le-note' }, image
+                    ? 'Não encontrei o campo onde esta imagem está guardada. Troque-a no item completo.'
+                    : 'O tema mostra isto porque falta uma imagem neste item, mas ainda não sei em que campo fica. Escolha-a uma vez no item completo; depois já se troca aqui.'));
+            } else if (info && image && !info.found.length) {
+                body.appendChild(make('p', { 'class': 'wn-le-note' }, 'A imagem atual não está em nenhum campo deste item. Confirme onde guardar a nova.'));
+            }
+
+            if (option && !canPickMedia()) {
+                body.appendChild(make('p', { 'class': 'wn-le-note' }, 'A sua conta não pode enviar imagens.'));
+            } else if (option) {
+                button(option.url ? 'Trocar imagem' : 'Escolher imagem', ' is-primary', function () { choose(option); });
+                if (option.url && !isPage) {
+                    button('Remover', '', function () { saveField(option, { image: '0' }, 'Imagem removida.'); });
+                }
+            }
+            if (patch) {
+                button('Repor original', '', function () { restoreImage(image); });
+            }
+            if (!option && target.item) {
+                button('Editar textos do item', '', function () {
+                    closePanel();
+                    openItem(target.item);
+                });
+            }
+            if (actions.children.length) {
+                body.appendChild(actions);
+            }
+            if (info && info.editLink) {
+                body.appendChild(make('div', { 'class': 'wn-le-links' })).appendChild(
+                    make('a', { href: info.editLink, target: '_blank', rel: 'noopener' }, 'Abrir item completo no WordPress ↗'));
+            }
+            sync();
+
+            function button(label, cls, run) {
+                actions.appendChild(make('button', { type: 'button', 'class': 'wn-le-btn' + cls }, label)).addEventListener('click', run);
+            }
+        }
+
+        function row(label, control) {
+            var wrap = body.appendChild(make('label', { 'class': 'wn-le-row' }));
+            wrap.appendChild(make('span', null, label));
+            return wrap.appendChild(control);
+        }
+
+        function choose(option) {
+            if (panel.saving) {
+                return;
+            }
+            pickImage(function (att) {
+                if (option.key === PAGE_KEY) {
+                    closePanel();
+                    changeImage(image, { url: sizeFor(att, image.el), alt: att.alt || '' });
+                } else {
+                    saveField(option, { image: String(att.id) }, 'Imagem trocada.');
                 }
             });
         }
-        if (!field) {
-            var note = make('p', { 'class': 'wn-le-note is-warning' }, 'A imagem em que clicou não está em nenhum campo desta janela. Pode fazer parte do tema ou do texto.');
-            body.insertBefore(note, body.firstChild);
-            if (swap) {
-                note.after(swap);
+
+        /** Grava no item e recarrega: o tema pode mostrar o campo de outra forma. */
+        function saveField(option, params, message) {
+            if (panel.saving) {
+                return;
             }
+            panel.saving = true;
+            ui.panel.classList.add('is-saving');
+            enqueue(function () {
+                return postImage(option, params);
+            }).then(function () {
+                return reload({ message: message });
+            }).catch(function (error) {
+                panel.saving = false;
+                ui.panel.classList.remove('is-saving');
+                showError(error);
+            });
+        }
+
+        function saveAlt(option, value) {
+            if (panel.saving || value === (option.alt || '')) {
+                return;
+            }
+            if (option.key === PAGE_KEY) {
+                option.alt = value;
+                changeImage(image, { url: option.url, alt: value }, 'Texto alternativo guardado.');
+                return;
+            }
+            enqueue(function () {
+                return postImage(option, { alt: value });
+            }).then(function () {
+                option.alt = value;
+                if (image && !image.bg) {
+                    image.el.setAttribute('alt', value);
+                }
+                toast('Texto alternativo guardado.', 'success');
+            }, showError);
+        }
+
+        function postImage(option, params) {
+            return postAjax(Object.assign({
+                action: 'wn_le_save_image',
+                key: option.key,
+                value: option.value,
+                page_path: CFG.pagePath,
+                page_url: CFG.pageUrl
+            }, ownerParams(owner), params));
+        }
+    }
+
+    function closePanel() {
+        var panel = state.panel;
+        if (!panel || panel.saving) {
+            return;
+        }
+        // Grava o texto alternativo que se estava a escrever.
+        if (ui.panel.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+        state.panel = null;
+        state.hover = null;
+        ui.panel.hidden = true;
+        ui.panel.innerHTML = '';
+        sync();
+    }
+
+    /** Ao lado da imagem, do lado em que houver espaço; sem espaço, por cima dela. */
+    function placePanel(rect) {
+        var gap = 12;
+        var width = ui.panel.offsetWidth;
+        var page = document.documentElement.clientWidth;
+        var left = rect.right + gap;
+        if (left + width + gap > page) {
+            left = rect.left >= width + gap * 2 ? rect.left - width - gap : rect.right - width - gap;
+        }
+        left = Math.max(gap, Math.min(left, page - width - gap));
+        var top = Math.max(gap, Math.min(rect.top, window.innerHeight - ui.panel.offsetHeight - gap));
+        ui.panel.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+    }
+
+    /**
+     * A imagem de um cartão sob o rato, ou o sítio onde o tema põe um ícone quando ela
+     * falta. Sobre os textos do cartão não há imagem: abre-se a janela do item.
+     */
+    function cardImage(item, stack, x, y) {
+        if (!RT) {
+            return null;
+        }
+        var inside = stack.filter(function (node) { return node !== item.el && item.el.contains(node); });
+        if (inside.some(function (node) { return directText(node).length || textKind(node) === 'text'; })) {
+            return null;
+        }
+        var found = imageAt(stack, x, y);
+        if (found && item.el.contains(found.el)) {
+            var rect = found.el.getBoundingClientRect();
+            if (rect.width >= 40 && rect.height >= 40) {
+                return target(found.el, found);
+            }
+        }
+        var spot = null;
+        inside.some(function (node) {
+            for (var n = node; n && n !== item.el && !/\S/.test(n.textContent || ''); n = n.parentElement) {
+                spot = isPlaceholder(n) ? n : spot;
+            }
+            return spot;
+        });
+        return spot ? target(spot, null) : null;
+
+        function target(node, image) {
+            return { kind: 'image', el: node, image: image, item: item, owner: { id: item.id, type: item.list.type }, list: item.list };
+        }
+    }
+
+    /** Bloco sem texto com um ícone, ou com nome de imagem, que ocupa o lugar dela no cartão. */
+    function isPlaceholder(node) {
+        var rect = node.getBoundingClientRect();
+        if (rect.width < 40 || rect.height < 40) {
             return false;
         }
-        if (empty) {
-            empty.appendChild(make('p', { 'class': 'wn-le-note' }, 'Ainda não há imagem neste campo. Escolha uma para substituir a que o tema mostra.'));
-            if (swap) {
-                empty.appendChild(swap);
-            }
+        var svg = /^svg$/i.test(node.tagName) ? node : node.querySelector('svg');
+        if (svg) {
+            var size = svg.getBoundingClientRect();
+            return size.width >= 32 && size.height >= 32;
         }
-        highlightField(field);
-        return true;
+        return node.hasAttribute('data-wn-image') ||
+            (rect.height >= 80 && /image|img|thumb|media|photo|foto|picture|placeholder/i.test(node.getAttribute('class') || ''));
     }
 
     function onPointerMove(event) {
         // Sobre a interface do editor mantém o cartão ativo, para o rato chegar ao +.
-        if (!state.active || state.edit || state.modal || isOwnUI(event.target)) {
+        if (!state.active || state.edit || state.modal || state.panel || isOwnUI(event.target)) {
             return;
         }
         var next = targetAt(event.clientX, event.clientY);
@@ -1146,15 +1394,17 @@
             return;
         }
         var target = targetAt(event.clientX, event.clientY);
-        if (target) {
+        closePanel();
+        if (target || state.panel) {
             event.preventDefault();
             event.stopPropagation();
+            if (state.panel) {
+                return; // ainda a guardar
+            }
             if (target.kind === 'item') {
                 openItem(target);
             } else if (target.kind === 'image') {
-                state.hover = target;
-                sync();
-                pickImage(target.image);
+                openPanel(target);
             } else {
                 startEdit(target, event.clientX, event.clientY);
             }
@@ -1543,11 +1793,7 @@
     function restoreOriginal() {
         var edit = state.edit;
         if (!edit && state.hover && state.hover.add) {
-            openItem(state.hover);
-            return;
-        }
-        if (!edit && state.hover && state.hover.kind === 'image') {
-            restoreImage(state.hover.image);
+            openPanel(state.hover);
             return;
         }
         if (!edit || !edit.patch) {
@@ -1639,14 +1885,14 @@
     function patchesInside(el) {
         return CFG.patches.filter(function (patch) {
             var node = patch.scope !== 'type' && query(patch.selector);
-            return node && el.contains(node);
+            return node && el.contains(node) && !(RT && RT.imagePatch(patch.html));
         });
     }
 
     function openModal(title, loading, item) {
         finishEdit(true);
 
-        var modal = { changes: {}, saving: false, masks: item && !item.image && !item.add ? patchesInside(item.el) : [] };
+        var modal = { changes: {}, saving: false, masks: item ? patchesInside(item.el) : [] };
         state.modal = modal;
         state.hover = item || state.hover;
 
@@ -1690,12 +1936,6 @@
             });
             if (!post.isNew) {
                 renderItemLinks(body, post, modal);
-            }
-            if (item && item.add && showEmptyField(body, item.add)) {
-                return;
-            }
-            if (item && item.image && showImageField(body, post, item.image)) {
-                return;
             }
             var first = body.querySelector('input:not([type=checkbox]), textarea');
             if (first) {
@@ -2297,6 +2537,11 @@
             }
             return;
         }
+        if (state.panel && event.key === 'Escape' && !mediaOpen()) {
+            event.preventDefault();
+            closePanel();
+            return;
+        }
         if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyE') {
             event.preventDefault();
             toggleMode();
@@ -2348,7 +2593,7 @@
             }
         }, true);
         document.documentElement.addEventListener('mouseleave', function () {
-            if (state.active && !state.modal) {
+            if (state.active && !state.modal && !state.panel) {
                 state.hover = null;
                 sync();
             }

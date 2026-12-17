@@ -33,6 +33,8 @@ class WN_Live_Editor {
         add_action('wp_ajax_wn_le_term_info', [__CLASS__, 'ajax_term_info']);
         add_action('wp_ajax_wn_le_save_term', [__CLASS__, 'ajax_save_term']);
         add_action('wp_ajax_wn_le_resolve_urls', [__CLASS__, 'ajax_resolve_urls']);
+        add_action('wp_ajax_wn_le_image_info', [__CLASS__, 'ajax_image_info']);
+        add_action('wp_ajax_wn_le_save_image', [__CLASS__, 'ajax_save_image']);
     }
 
     /* ---------------------------------------------------------------------
@@ -274,7 +276,7 @@ class WN_Live_Editor {
             'pagePath'  => $path,
             'pageUrl'   => self::current_page_url(),
             'postId'    => $qid,
-            // Tipo do single aberto: as imagens da página abrem a janela deste post.
+            // Tipo do single aberto: as imagens da página são deste post.
             'singleType' => self::single_type($qid),
             'canEdit'   => true,
             'canMedia'  => current_user_can('upload_files'),
@@ -1345,6 +1347,331 @@ class WN_Live_Editor {
         self::purge_caches($page['path'] ?? '/', (int) ($page['post_id'] ?? 0), $page['url'] ?? home_url('/'));
 
         wp_send_json_success(['term' => self::term_payload($tax, get_term($id, $tax->name))]);
+    }
+
+    /* ---------------------------------------------------------------------
+     * Painel da imagem: descobrir em que campo está a imagem clicada e trocá-la
+     * ------------------------------------------------------------------ */
+
+    /** Metadados que podem ter imagens mas não são do conteúdo (WordPress, SEO, construtores). */
+    private const IMAGE_SKIP = '/^_(wp_|edit_|oembed|thumbnail_id$|menu_item)|yoast|rank_math|aioseo|seopress|elementor|facebook|twitter|opengraph|og_image/i';
+
+    /** Nomes de campo que indicam uma imagem. Só se usa quando o campo está vazio. */
+    private const IMAGE_NAME = '/(^|[_-])(imagem|image|img|foto|photo|picture|banner|capa|cover|icone?|thumb|thumbnail|miniatura|hero|fundo|background|bg)([_-]|\d|$)/i';
+
+    /** Nome do ficheiro sem tamanho nem extensão. Igual a imageName() do runtime. */
+    private static function image_name(string $url): string {
+        $name = strtolower(rawurldecode(basename((string) preg_replace('/[?#].*$/', '', $url))));
+        $name = (string) preg_replace('/(\.(jpe?g|png|gif|webp|avif|svg))+$/', '', $name);
+        return (string) preg_replace('/-(scaled|\d+x\d+)$/', '', $name);
+    }
+
+    /** Como um valor guarda uma imagem: 'id', 'url' ou '' se não for uma imagem. */
+    private static function image_store(string $value): string {
+        if (ctype_digit($value)) {
+            return (int) $value > 0 && wp_attachment_is_image((int) $value) ? 'id' : '';
+        }
+        return preg_match('~^(https?:)?/[^\s<>"]+\.(jpe?g|png|gif|webp|avif|svg)(\?\S*)?$~i', $value) ? 'url' : '';
+    }
+
+    /** Uma entrada da lista de campos de imagem. `$value` é o ID ou o endereço guardado. */
+    private static function image_entry(string $key, string $label, string $store, string $value, array $extra = []): array {
+        $id  = $store === 'id' ? (int) $value : 0;
+        $url = $id ? (string) wp_get_attachment_image_url($id, 'large') : ($store === 'url' ? $value : '');
+        return $extra + [
+            'key'   => $key,
+            'label' => $label,
+            'store' => $store,
+            'value' => $url === '' ? '' : $value,
+            'url'   => $url,
+            'alt'   => $id ? (string) get_post_meta($id, '_wp_attachment_image_alt', true) : '',
+            'name'  => $url === '' ? '' : self::image_name($id ? ((string) get_post_meta($id, '_wp_attached_file', true) ?: $url) : $url),
+        ];
+    }
+
+    /**
+     * Todos os campos de imagem de um post ou termo, preenchidos e vazios.
+     *
+     * Além dos campos declarados, lê os metadados guardados: um campo criado com ACF
+     * ou com código do tema reconhece-se pelo valor. Um campo vazio só entra quando se
+     * sabe como é gravado (ID ou endereço), pelo plugin que o criou ou por outro item.
+     *
+     * @param WP_Post|WP_Term $object
+     */
+    private static function image_fields($object): array {
+        $is_post = $object instanceof WP_Post;
+        $type    = $is_post ? 'post' : 'term';
+        $id      = $is_post ? (int) $object->ID : (int) $object->term_id;
+        $entries = [];
+        $seen    = [];
+
+        foreach ($is_post ? self::post_fields($object) : self::term_fields($object->taxonomy) as $field) {
+            if (!in_array($field['type'], ['single_image', 'image_advanced'], true)) {
+                continue;
+            }
+            $seen[$field['id']] = true;
+            $values = array_filter(array_map('absint', (array) get_metadata($type, $id, $field['id'], false)), 'wp_attachment_is_image');
+            foreach ($values ?: [0] as $value) {
+                $entries[] = self::image_entry('meta:' . $field['id'], $field['name'], 'id', (string) $value, ['field' => $field]);
+            }
+        }
+
+        $known = self::known_image_fields($object, $type, $id);
+        $meta  = get_metadata($type, $id);
+        $meta  = is_array($meta) ? $meta : [];
+        foreach ($meta as $key => $values) {
+            $key = (string) $key;
+            if (isset($seen[$key]) || preg_match(self::IMAGE_SKIP, $key)) {
+                continue;
+            }
+            foreach ((array) $values as $value) {
+                $store = is_string($value) ? self::image_store($value) : '';
+                if ($store !== '') {
+                    $seen[$key] = true;
+                    $entries[]  = self::image_entry('raw:' . $key, $known[$key]['label'] ?? self::image_label($key), $store, $value, ['ref' => $known[$key]['ref'] ?? '']);
+                }
+            }
+        }
+
+        // Vazios: só se não houver lá nada que não se reconheça.
+        foreach ($known + self::sibling_image_fields($object, $known) as $key => $field) {
+            $key = (string) $key;
+            if (!isset($seen[$key]) && $field['store'] !== '' && implode('', array_filter($meta[$key] ?? [], 'is_string')) === '') {
+                $entries[] = self::image_entry('raw:' . $key, $field['label'], $field['store'], '', ['ref' => $field['ref']]);
+            }
+        }
+
+        if ($is_post && self::supports_payload($object->post_type)['thumbnail']) {
+            $entries[] = self::image_entry('thumbnail', 'Imagem destacada', 'id', (string) (int) get_post_thumbnail_id($id));
+        }
+
+        return $entries;
+    }
+
+    private static function image_label(string $key): string {
+        return ucfirst(trim((string) preg_replace('/[_-]+/', ' ', $key)));
+    }
+
+    /** Campos de imagem que o ACF ou o Meta Box conhecem, por chave do metadado. */
+    private static function known_image_fields($object, string $type, int $id): array {
+        $fields = [];
+
+        if (function_exists('acf_get_field_groups') && function_exists('acf_get_fields')) {
+            $groups = acf_get_field_groups($type === 'post' ? ['post_id' => $id, 'post_type' => $object->post_type] : ['taxonomy' => $object->taxonomy]);
+            $walk   = static function ($list, string $prefix) use (&$walk, &$fields): void {
+                foreach (is_array($list) ? $list : [] as $field) {
+                    $name = $prefix . ($field['name'] ?? '');
+                    if (($field['type'] ?? '') === 'image') {
+                        $fields[$name] = ['label' => (string) ($field['label'] ?: $name), 'store' => 'id', 'ref' => (string) $field['key']];
+                    } elseif (($field['type'] ?? '') === 'group') {
+                        $walk($field['sub_fields'] ?? [], $name . '_');
+                    }
+                }
+            };
+            foreach (is_array($groups) ? $groups : [] as $group) {
+                $walk(acf_get_fields($group), '');
+            }
+        }
+
+        if (function_exists('rwmb_get_object_fields')) {
+            $mb = rwmb_get_object_fields($type === 'post' ? $id : $object->taxonomy, $type);
+            foreach (is_array($mb) ? $mb : [] as $field) {
+                $store = ['file_input' => 'url', 'image' => 'id', 'plupload_image' => 'id', 'thickbox_image' => 'id'][$field['type'] ?? ''] ?? '';
+                if ($store !== '' && !empty($field['id'])) {
+                    // O file_input também serve para outros ficheiros: vazio, só com nome de imagem.
+                    $usable = empty($field['clone']) && ($store === 'id' || preg_match(self::IMAGE_NAME, (string) $field['id']));
+                    $fields[(string) $field['id']] = ['label' => (string) (($field['name'] ?? '') ?: $field['id']), 'store' => $usable ? $store : '', 'ref' => ''];
+                }
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Campos de imagem usados por outros itens do mesmo tipo. É a única pista para um
+     * campo criado com código do tema que está vazio neste item.
+     */
+    private static function sibling_image_fields($object, array $known): array {
+        global $wpdb;
+
+        if ($object instanceof WP_Post) {
+            $from = "{$wpdb->postmeta} m INNER JOIN {$wpdb->posts} o ON o.ID = m.post_id WHERE o.post_type = %s";
+            $kind = $object->post_type;
+            $registered = get_registered_meta_keys('post', $kind) + get_registered_meta_keys('post');
+        } else {
+            $from = "{$wpdb->termmeta} m INNER JOIN {$wpdb->term_taxonomy} o ON o.term_id = m.term_id WHERE o.taxonomy = %s";
+            $kind = $object->taxonomy;
+            $registered = get_registered_meta_keys('term', $kind) + get_registered_meta_keys('term');
+        }
+
+        $keys   = (array) $wpdb->get_col($wpdb->prepare("SELECT DISTINCT m.meta_key FROM $from LIMIT 1000", $kind));
+        $fields = [];
+        foreach (array_unique(array_merge($keys, array_keys($registered))) as $key) {
+            $key = (string) $key;
+            // "_nome" com valor "field_…" é a referência interna do ACF para o campo "nome".
+            if (isset($known[$key]) || !preg_match(self::IMAGE_NAME, $key) || preg_match(self::IMAGE_SKIP, $key) || preg_match('/galer|alt$|size|position/i', $key)) {
+                continue;
+            }
+            $store   = '';
+            $samples = (array) $wpdb->get_col($wpdb->prepare("SELECT m.meta_value FROM $from AND m.meta_key = %s AND m.meta_value <> '' ORDER BY m.meta_id DESC LIMIT 5", $kind, $key));
+            foreach ($samples as $sample) {
+                $store = $store ?: self::image_store((string) $sample);
+            }
+            if ($store === '' && !$samples) {
+                if (preg_match('/[_-]id$/i', $key) || ($registered[$key]['type'] ?? '') === 'integer') {
+                    $store = 'id';
+                } elseif (preg_match('/[_-](url|src)$/i', $key)) {
+                    $store = 'url';
+                }
+            }
+            if ($store !== '') {
+                $fields[$key] = ['label' => self::image_label($key), 'store' => $store, 'ref' => ''];
+            }
+        }
+
+        return $fields;
+    }
+
+    /** Post ou termo dono da imagem, com as permissões verificadas. */
+    private static function request_image_owner() {
+        check_ajax_referer(self::NONCE_ACTION, 'nonce');
+
+        if (!empty($_POST['term_id'])) {
+            return self::request_term()[1];
+        }
+        $post = self::editable_post(isset($_POST['post_id']) ? absint($_POST['post_id']) : 0);
+        if (!$post) {
+            wp_send_json_error(['message' => 'Sem permissão para editar este conteúdo.'], 403);
+        }
+        return $post;
+    }
+
+    /**
+     * Onde se pode gravar a imagem clicada: os campos que têm essa imagem e os vazios.
+     * `urls` são os endereços da imagem; sem eles, só os vazios.
+     */
+    public static function ajax_image_info(): void {
+        $object = self::request_image_owner();
+
+        $urls  = json_decode(wp_unslash((string) ($_POST['urls'] ?? '[]')), true);
+        $names = array_filter(array_map([__CLASS__, 'image_name'], array_filter(is_array($urls) ? $urls : [], 'is_string')));
+        $hints = [
+            '/card|cart[aã]o|miniatura|thumb|list|grid|grelha/iu',
+            '/banner|hero|capa|cover|fundo|background|topo|cabe[cç]alho|header/iu',
+        ];
+        [$here, $elsewhere] = ($_POST['place'] ?? '') === 'card' ? $hints : array_reverse($hints);
+
+        // Primeiro os campos com nome a condizer com o sítio; os de outro sítio e as galerias no fim.
+        $fields = self::image_fields($object);
+        $rank   = static function (array $entry) use ($here, $elsewhere): int {
+            if (($entry['field']['type'] ?? '') === 'image_advanced') {
+                return 4;
+            }
+            if ($entry['key'] === 'thumbnail') {
+                return 2;
+            }
+            $name = $entry['key'] . ' ' . $entry['label'];
+            return preg_match($here, $name) ? 0 : (preg_match($elsewhere, $name) ? 3 : 1);
+        };
+        usort($fields, static function ($a, $b) use ($rank) {
+            return $rank($a) <=> $rank($b);
+        });
+
+        $found = [];
+        $empty = [];
+        foreach ($fields as $entry) {
+            $public = array_intersect_key($entry, array_flip(['key', 'label', 'value', 'url', 'alt']));
+            if ($entry['name'] !== '' && in_array($entry['name'], $names, true)) {
+                $found[] = $public;
+            } elseif ($entry['value'] === '') {
+                $empty[] = $public;
+            }
+        }
+
+        $is_post = $object instanceof WP_Post;
+        wp_send_json_success([
+            'title'    => html_entity_decode(wp_strip_all_tags($is_post ? $object->post_title : $object->name), ENT_QUOTES, 'UTF-8'),
+            'editLink' => (string) ($is_post ? get_edit_post_link($object->ID, 'raw') : get_edit_term_link($object->term_id, $object->taxonomy)),
+            'found'    => $found,
+            'empty'    => $empty,
+        ]);
+    }
+
+    /** Troca (`image`) ou remove (`image` = 0) a imagem de um campo, ou só muda o texto alternativo. */
+    public static function ajax_save_image(): void {
+        $object = self::request_image_owner();
+        $key    = wp_unslash((string) ($_POST['key'] ?? ''));
+        $value  = wp_unslash((string) ($_POST['value'] ?? ''));
+        $new    = isset($_POST['image']) ? absint($_POST['image']) : null;
+
+        $entry = null;
+        foreach (self::image_fields($object) as $candidate) {
+            if ($candidate['key'] === $key && $candidate['value'] === $value) {
+                $entry = $candidate;
+                break;
+            }
+        }
+        if (!$entry) {
+            wp_send_json_error(['message' => 'Esta imagem mudou entretanto. Recarregue a página e tente de novo.'], 409);
+        }
+        if ($new && !wp_attachment_is_image($new)) {
+            wp_send_json_error(['message' => 'Escolha um ficheiro de imagem.'], 400);
+        }
+
+        if ($new !== null) {
+            self::write_image($object, $entry, $new);
+        }
+        if (isset($_POST['alt']) && $entry['store'] === 'id') {
+            $image = $new ?: (int) $entry['value'];
+            if (!$image || !current_user_can('edit_post', $image)) {
+                wp_send_json_error(['message' => 'Sem permissão para mudar o texto desta imagem.'], 403);
+            }
+            update_post_meta($image, '_wp_attachment_image_alt', wp_slash(sanitize_text_field(wp_unslash((string) $_POST['alt']))));
+        }
+
+        if ($object instanceof WP_Post) {
+            self::purge_for_post($object->ID);
+        } else {
+            $page = self::request_page();
+            self::purge_caches($page['path'] ?? '/', (int) ($page['post_id'] ?? 0), $page['url'] ?? home_url('/'));
+        }
+        wp_send_json_success(['saved' => true]);
+    }
+
+    private static function write_image($object, array $entry, int $new): void {
+        $type = $object instanceof WP_Post ? 'post' : 'term';
+        $id   = $type === 'post' ? (int) $object->ID : (int) $object->term_id;
+
+        if ($entry['key'] === 'thumbnail') {
+            if ($new) {
+                set_post_thumbnail($id, $new);
+            } else {
+                delete_post_thumbnail($id);
+            }
+            return;
+        }
+
+        if (isset($entry['field'])) {
+            $field = $entry['field'];
+            $value = $new;
+            if ($field['type'] === 'image_advanced') {
+                // Numa galeria muda só a imagem clicada; as outras ficam no mesmo lugar.
+                $ids   = array_map('absint', (array) get_metadata($type, $id, $field['id'], false));
+                $at    = array_search((int) $entry['value'], $ids, true);
+                $value = $at === false ? array_merge($ids, [$new]) : array_replace($ids, [$at => $new]);
+            }
+            self::write_fields([$field['id'] => $field], [$field['id'] => $value], $type, $id);
+            return;
+        }
+
+        $key   = substr($entry['key'], 4);
+        $value = !$new ? '' : ($entry['store'] === 'id' ? (string) $new : (string) wp_get_attachment_url($new));
+        // O valor anterior limita a troca a essa linha, se o campo tiver várias.
+        update_metadata($type, $id, wp_slash($key), wp_slash($value), $entry['value']);
+        if ($entry['ref'] !== '') {
+            update_metadata($type, $id, wp_slash('_' . $key), $entry['ref']);
+        }
     }
 
     /**
